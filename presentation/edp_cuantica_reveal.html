@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EDPs de Calor y Aerodinámica con Computación Cuántica (Qiskit 2.6.3)</title>
+  <meta name="description"
+    content="Presentación interactiva 2D: Mapeo de EDPs a operadores de Pauli, QFT, HHL, VQLS con Bernoulli, dilatación Hermitiana y benchmark con ruido en Qiskit 2.6.3.">
+
+  <!-- Reveal.js 5.x (Tema Claro Académico) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/white.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/monokai.css">
+
+  <!-- KaTeX para renderizado matemático de alta velocidad -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+
+  <!-- Tema personalizado del curso (estándar ejemplo_curso) -->
+  <link rel="stylesheet" href="./css/custom-theme.css?v=20261212-2">
+</head>
+
+<body>
+  <div class="reveal">
+    <div class="slides">
+
+      <!-- ============================================================ -->
+      <!-- STACK 0: PORTADA Y AGENDA DEL CURSO                          -->
+      <!-- ============================================================ -->
+      <section>
+        <section class="title-slide">
+          <div style="margin-bottom: 0.6em;">
+            <span class="badge badge-blue">Física Computacional &amp; EDPs</span>
+            <span class="badge badge-purple">Qiskit 2.6.3</span>
+            <span class="badge badge-gold">AerSimulator 0.18.4</span>
+          </div>
+          <h1 style="font-size: 2.05em;">EDPs con Computación Cuántica</h1>
+          <h3 style="color: var(--text-muted); font-weight: 400; font-size: 1.05em; max-width: 900px;">
+            Transferencia de Calor, Aerodinámica, Diagonalización con QFT, HHL, VQLS y Dilatación Hermitiana
+          </h3>
+          <p class="subtitle" style="margin-top: 1.4em; font-size: 0.85em;">
+            6 Cuadernos Prácticos · Navegación 2D (<code>→</code> módulos, <code>↓</code> desarrollo paso a paso)
+          </p>
+        </section>
+
+        <section style="font-size: 0.82em;">
+          <h2>Mapa del Curso (6 Módulos)</h2>
+          <div class="two-col">
+            <div>
+              <div class="step"><span class="step-num">1</span>
+                <div class="step-content">
+                  <h3>EDP a Operadores de Pauli</h3>
+                  <p>Calor 1D en diferencias finitas, no-unitariedad de $L$ y evolución $e^{iLt}$.</p>
+                </div>
+              </div>
+              <div class="step"><span class="step-num">2</span>
+                <div class="step-content">
+                  <h3>Calor 1D con QFT</h3>
+                  <p>Matrices circulantes y circuito $\text{QFT}^\dagger \cdot D(t) \cdot \text{QFT}$.</p>
+                </div>
+              </div>
+              <div class="step"><span class="step-num">3</span>
+                <div class="step-content">
+                  <h3>Calor Estacionario con HHL</h3>
+                  <p>Poisson 1D ($A\mathbf{u}=\mathbf{b}$) en Qiskit 2.6.3 con <code>SamplerV2</code>.</p>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div class="step"><span class="step-num">4</span>
+                <div class="step-content">
+                  <h3>Aerodinámica: Flujo Potencial &amp; VQLS</h3>
+                  <p>Malla $2\times 4$ (3 qubits), costo VQLS y coeficiente de Bernoulli $C_p$.</p>
+                </div>
+              </div>
+              <div class="step"><span class="step-num">5</span>
+                <div class="step-content">
+                  <h3>Advección No Hermitiana</h3>
+                  <p>Contraejemplo no unitario, dilatación Hermitiana $\tilde{A}$ y ecuaciones normales.</p>
+                </div>
+              </div>
+              <div class="step"><span class="step-num">6</span>
+                <div class="step-content">
+                  <h3>Micro-caso 2×2 &amp; Benchmark</h3>
+                  <p>Cálculo a mano de 1 qubit y simulación bajo <code>NoiseModel</code> en Aer.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- STACK 1: 01 EDP A PAULI                                      -->
+      <!-- ============================================================ -->
+      <section>
+        <section class="section-divider">
+          <div class="section-num">01</div>
+          <h2>De EDPs a Operadores de Pauli</h2>
+          <p style="color: var(--text-muted);">Discretización por diferencias finitas y evolución unitaria en Qiskit 2.6.3</p>
+          <div style="margin-top: 1em;">
+            <span class="badge badge-blue">Notebook 01</span>
+            <span class="badge badge-gold">Calor 1D</span>
+          </div>
+        </section>
+
+        <section style="font-size: 0.74em;">
+          <h2>¿Qué es una EDP? (Puente desde Cálculo 1)</h2>
+          <p>En Cálculo 1 y Ecuaciones Diferenciales Ordinarias (EDO) la incógnita depende de <strong>una sola variable</strong> ($y'(t) = -k y$). Una <strong>EDP</strong> describe cómo cambia una magnitud respecto a <strong>dos o más variables</strong> (espacio $x$ y tiempo $t$):</p>
+          <div class="two-col">
+            <div class="info-card">
+              <h3>Derivada Parcial ($\partial u / \partial x$)</h3>
+              <p>Significa derivar respecto a $x$ <strong>congelando $t$</strong> como constante. $\frac{\partial u}{\partial t}$ mide rapidez temporal en un punto fijo; $\frac{\partial^2 u}{\partial x^2}$ mide la curvatura espacial en un instante fijo.</p>
+            </div>
+            <div class="info-card gold">
+              <h3>Condiciones de Frontera (Dirichlet)</h3>
+              <p>Para que la barra tenga solución única necesitamos saber qué ocurre en los bordes. <strong>Dirichlet</strong> significa extremos a temperatura fija (ej. $u(0,t)=0,\; u(1,t)=0$ en baño de hielo).</p>
+            </div>
+          </div>
+          <div class="note">
+            Puente directo: al congelar $x$ en $N$ puntos discretos, una EDP se convierte en un sistema acoplado de $N$ EDOs ordinarias $\frac{d\mathbf{u}}{dt} = L\mathbf{u}$.
+          </div>
+        </section>
+
+        <section style="font-size: 0.78em;">
+          <h2>Intuición Física: ¿Qué dice la Ecuación del Calor?</h2>
+          <p>En una barra metálica 1D de difusividad $\alpha = 0.1$, la temperatura $u(x,t)$ cambia según la curvatura espacial:</p>
+          <div class="math-block">
+            $$\underbrace{\frac{\partial u}{\partial t}}_{\text{tasa de cambio temporal}} = \alpha \underbrace{\frac{\partial^2 u}{\partial x^2}}_{\text{curvatura / Laplaciano }\nabla^2 u}$$
+          </div>
+          <div class="two-col">
+            <div class="info-card gold">
+              <h3>Pico Caliente ($\partial^2 u/\partial x^2 &lt; 0$)</h3>
+              <p>Si el punto está más caliente que sus vecinos, la curva es cóncava hacia abajo: $\partial u/\partial t &lt; 0$ y el pico <strong>se enfría</strong>.</p>
+            </div>
+            <div class="info-card">
+              <h3>Valle Frío ($\partial^2 u/\partial x^2 &gt; 0$)</h3>
+              <p>Si el punto está más frío que sus vecinos, la curva es cóncava hacia arriba: $\partial u/\partial t &gt; 0$ y el valle <strong>se calienta</strong>.</p>
+            </div>
+          </div>
+        </section>
+
+        <section style="font-size: 0.76em; text-align: center;">
+          <h2 style="display: block; text-align: left;">Evolución Física: Tubo Metálico y Difusión Térmica</h2>
+          <div style="text-align: center; margin: 8px 0;">
+            <img src="./images/fisica_tubo_calor_transitorio.gif"
+              alt="Evolución física de temperatura en un tubo metálico 1D con extremos fríos"
+              style="max-height: 430px; width: auto; border-radius: 10px; border: 1px solid #cbd5e1; box-shadow: var(--shadow-md);">
+          </div>
+          <p style="font-size: 0.85em; color: var(--text-secondary); text-align: center; margin-top: 6px;">
+            El calor fluye del centro caliente hacia los extremos fríos ($0\,^\circ\text{C}$) siguiendo $\partial u/\partial t = \alpha\,\partial^2 u/\partial x^2$.
+          </p>
+        </section>
+
+        <section style="font-size: 0.73em;">
+          <h2>Solución a Mano en el Continuo (Separación de Variables)</h2>
+          <p>Para barra $x \in [0, 1]$ con extremos fijos $u(0,t)=u(1,t)=0$, proponemos $u(x,t) = X(x)T(t)$:</p>
+          <div class="math-block">
+            $$\frac{T'(t)}{\alpha\, T(t)} = \frac{X''(x)}{X(x)} = -\mu \quad \Longrightarrow \quad X''(x) + \mu X(x) = 0, \quad T'(t) = -\alpha \mu T(t)$$
+          </div>
+          <div class="step"><span class="step-num">1</span>
+            <div class="step-content">
+              <p><strong>Autofunciones espaciales:</strong> al imponer $X(0)=X(1)=0$ obtenemos modos seno $X_n(x) = \sin(n\pi x)$ con autovalores $\mu_n = (n\pi)^2$.</p>
+            </div>
+          </div>
+          <div class="step"><span class="step-num">2</span>
+            <div class="step-content">
+              <p><strong>Decaimiento temporal y puente cuántico:</strong> $T_n(t) = e^{-\alpha (n\pi)^2 t}$. Esas ondas seno continuas $X_n(x)$ son exactamente las futuras columnas de la matriz propia $V$!</p>
+            </div>
+          </div>
+        </section>
+
+        <section style="font-size: 0.76em; text-align: center;">
+          <h2 style="display: block; text-align: left;">Simulación de Modos Seno e Identificación de Nodos</h2>
+          <div style="text-align: center; margin: 8px 0;">
+            <img src="./images/modos_seno_y_nodos_calor_ibm.gif"
+              alt="Simulación de modos seno estacionarios y muestreo en nodos discretos"
+              style="max-height: 430px; width: auto; border-radius: 10px; border: 1px solid #cbd5e1; box-shadow: var(--shadow-md);">
+          </div>
+          <p style="font-size: 0.85em; color: var(--text-secondary); text-align: center; margin-top: 6px;">
+            Más nodos estacionarios $\Rightarrow$ mayor curvatura $\mu_n=(n\pi)^2$ $\Rightarrow$ decaimiento exponencial más rápido; los puntos $u_1\dots u_4$ muestrean el campo para discretizar en $2$ qubits.
+          </p>
+        </section>
+
+        <section style="font-size: 0.72em;">
+          <h2>De la Derivada Continua a Diferencias Finitas (Taylor a Mano)</h2>
+          <p>Para llevar la barra a un computador, discretizamos el espacio en nodos separados por $\Delta x = 0.2$ y expandimos por Taylor:</p>
+          <div class="math-block" style="font-size: 0.9em; padding: 10px 14px;">
+            $$\begin{aligned}
+            u(x_j + \Delta x) &= u_j + \Delta x\, u'_j + \frac{\Delta x^2}{2} u''_j + \frac{\Delta x^3}{6} u'''_j + \mathcal{O}(\Delta x^4) \\
+            u(x_j - \Delta x) &= u_j - \Delta x\, u'_j + \frac{\Delta x^2}{2} u''_j - \frac{\Delta x^3}{6} u'''_j + \mathcal{O}(\Delta x^4)
+            \end{aligned}$$
+          </div>
+          <p>Sumando ambas ecuaciones se cancelan exactamente las derivadas impares ($u'_j$ y $u'''_j$):</p>
+          <div class="math-block-gold" style="font-size: 0.95em; padding: 10px 14px;">
+            $$u_{j+1} + u_{j-1} \approx 2u_j + \Delta x^2 u''_j \quad \Longrightarrow \quad \boxed{\frac{\partial^2 u}{\partial x^2}\Big|_{x_j} \approx \frac{u_{j-1} - 2u_j + u_{j+1}}{\Delta x^2}}$$
+          </div>
+        </section>
+
+        <section style="font-size: 0.70em;">
+          <h2>¿Cómo Elegir los Nodos ($N$ y $\Delta x$)? Cuatro Reglas</h2>
+          <p>El número de nodos $N$ y el paso $\Delta x$ no se escogen al azar; equilibran codificación cuántica, física y estabilidad:</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Regla</th>
+                <th>Criterio Cuántico / Matemático</th>
+                <th>Qué ocurre si se viola</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1. Potencia de 2</td>
+                <td>$N = 2^n$ para mapear exactamente a $n$ qubits ($N=4 \to 2$ qubits).</td>
+                <td>Requiere <em>padding</em> artificial con ceros en la matriz.</td>
+              </tr>
+              <tr>
+                <td>2. Nyquist / Resolución</td>
+                <td>$\ge 2$ nodos por longitud de onda ($6\text{–}10$ nodos por rasgo físico).</td>
+                <td><em>Aliasing</em>: ondas rápidas se confunden con ondas lentas.</td>
+              </tr>
+              <tr>
+                <td>3. Estabilidad (CFL / Péclet)</td>
+                <td>Calor expl.: $\frac{\alpha\Delta t}{\Delta x^2}\le\frac{1}{2}$; Advección: $\text{CFL}=\frac{c\Delta t}{\Delta x}\le 1$, $Pe_{\Delta x}=\frac{c\Delta x}{\nu}\le 2$.</td>
+                <td>La solución explota numéricamente u oscila en sierra.</td>
+              </tr>
+              <tr>
+                <td>4. Condicionamiento</td>
+                <td>$\kappa(A) \propto N^2 \propto \Delta x^{-2}$ (Linden, Montanaro &amp; Shao, 2022, <code>arXiv:2004.06516</code>).</td>
+                <td>Crece el costo en qubits de reloj QPE y la sensibilidad al ruido.</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section style="font-size: 0.72em;">
+          <h2>¿De Dónde Sale el 2.5? La Escala Difusiva $\alpha/\Delta x^2$</h2>
+          <p>Al sustituir el esténcil de Taylor en $\frac{\partial u}{\partial t} = \alpha\frac{\partial^2 u}{\partial x^2}$ emerge naturalmente el factor $\frac{\alpha}{\Delta x^2}$:</p>
+          <div class="math-block" style="padding: 10px 14px;">
+            $$\frac{\partial u}{\partial t}\Big|_{x_j} = \alpha\frac{u_{j-1} - 2u_j + u_{j+1}}{\Delta x^2} \quad \Longrightarrow \quad \frac{du_j}{dt} = \underbrace{\frac{\alpha}{\Delta x^2}}_{\text{escala difusiva}}(u_{j-1} - 2u_j + u_{j+1})$$
+          </div>
+          <div class="step"><span class="step-num">1</span>
+            <div class="step-content">
+              <p><strong>¿Por qué $\Delta x = 0.2\;\text{cm}$?</strong> En sistema <strong>CGS ($\text{cm}, \text{s}$) / normalizado</strong>, una barra unitaria ($L_{\text{barra}}=1.0\;\text{cm}$) con $N=4$ nodos interiores ($u_1\dots u_4$) y $2$ fronteras fijas ($u_0, u_5$) se divide en $N+1 = 5$ segmentos: $\Delta x = \frac{1.0}{4+1} = 0.2\;\text{cm}$.</p>
+            </div>
+          </div>
+          <div class="step"><span class="step-num">2</span>
+            <div class="step-content">
+              <p><strong>¿Por qué $\alpha/\Delta x^2 = 2.5\;\text{s}^{-1}$?</strong> Con difusividad térmica $\alpha = 0.1\;\text{cm}^2/\text{s}$ (acero al carbono): $\frac{\alpha}{\Delta x^2} = \frac{0.1}{0.2^2} = \frac{0.1}{0.04} = \boxed{2.5\;\text{s}^{-1}}$.</p>
+            </div>
+          </div>
+          <div class="step"><span class="step-num">3</span>
+            <div class="step-content">
+              <p><strong>Significado físico y estabilidad:</strong> $2.5\;\text{s}^{-1}$ es la tasa de transferencia de calor entre nodos vecinos (genera $-5.0$ en la diagonal y $+2.5$ fuera de ella en $L$). Con $\Delta t = 0.05\;\text{s}$, $r = 2.5\times 0.05 = 0.125 \le 0.5$ garantiza estabilidad explícita holgada.</p>
+            </div>
+          </div>
+        </section>
+
+        <section style="font-size: 0.70em;">
+          <h2>¿A Qué Material Equivale $\alpha = 0.1$? (Auditoría de Unidades)</h2>
+          <p>En unidades reales de ingeniería, el valor $\alpha = 0.1$ solo coincide con metales reales en escala <strong>CGS ($\text{cm}^2/\text{s}$)</strong> o normalizada:</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Material / Escala</th>
+                <th>SI ($\text{m}^2/\text{s}$)</th>
+                <th>CGS ($\text{cm}^2/\text{s}$)</th>
+                <th>Relación con $\alpha = 0.1$</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Acero al carbono</td>
+                <td>$\approx 1.2\times 10^{-5}\;\text{m}^2/\text{s}$</td>
+                <td>$\approx 0.12\;\text{cm}^2/\text{s}$</td>
+                <td>Casi idéntico a $\alpha = 0.1\;\text{cm}^2/\text{s}$ ($L_{\text{barra}}=1\;\text{cm}$)</td>
+              </tr>
+              <tr>
+                <td>Acero inoxidable (304)</td>
+                <td>$\approx 4.0\times 10^{-6}\;\text{m}^2/\text{s}$</td>
+                <td>$\approx 0.04\;\text{cm}^2/\text{s}$</td>
+                <td>~2.5× más lento que $0.1\;\text{cm}^2/\text{s}$</td>
+              </tr>
+              <tr>
+                <td>Aluminio</td>
+                <td>$\approx 9.7\times 10^{-5}\;\text{m}^2/\text{s}$</td>
+                <td>$\approx 0.97\;\text{cm}^2/\text{s}$</td>
+                <td>~10× más rápido que el acero al carbono</td>
+              </tr>
+              <tr>
+                <td>Cobre</td>
+                <td>$\approx 1.11\times 10^{-4}\;\text{m}^2/\text{s}$</td>
+                <td>$\approx 1.11\;\text{cm}^2/\text{s}$</td>
+                <td>~11× más rápido que el acero al carbono</td>
+              </tr>
+              <tr>
+                <td>Curso (adimensional)</td>
+                <td>$\alpha = 0.1$ normalizado</td>
+                <td>—</td>
+                <td>Mantiene autovalores en $[-10, 0]$ y $r = 0.125 \le 0.5$</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="note">
+            En SI ($\text{m}^2/\text{s}$) ningún metal alcanza $0.1\;\text{m}^2/\text{s}$; declarar <strong>CGS ($\text{cm}, \text{s}$)</strong> o escala adimensional garantiza 100 % de consistencia física.
+          </div>
+        </section>
+
+        <section style="font-size: 0.72em;">
+          <h2>Ensamblaje a Mano: 4 Ecuaciones → Matriz Laplaciana $L$</h2>
+          <p>Con $N=4$ nodos interiores ($j=1,2,3,4$), fronteras $u_0=0, u_5=0$ y $\frac{\alpha}{\Delta x^2} = \frac{0.1}{0.2^2} = 2.5$:</p>
+          <div class="two-col" style="align-items: center;">
+            <div class="math-block" style="font-size: 0.85em; text-align: left; padding: 12px 16px;">
+              $$\begin{aligned}
+              \dot{u}_1 &= 2.5(\underbrace{u_0}_{0} - 2u_1 + u_2) \\
+              \dot{u}_2 &= 2.5(u_1 - 2u_2 + u_3) \\
+              \dot{u}_3 &= 2.5(u_2 - 2u_3 + u_4) \\
+              \dot{u}_4 &= 2.5(u_3 - 2u_4 + \underbrace{u_5}_{0})
+              \end{aligned}$$
+            </div>
+            <div class="math-block-gold" style="font-size: 0.86em; padding: 12px 14px;">
+              $$\frac{d\mathbf{u}}{dt} = \underbrace{2.5\begin{bmatrix} -2 & 1 & 0 & 0 \\ 1 & -2 & 1 & 0 \\ 0 & 1 & -2 & 1 \\ 0 & 0 & 1 & -2 \end{bmatrix}}_{L_{4\times 4}}\mathbf{u}$$
+            </div>
+          </div>
+          <div class="info-card">
+            <h3>Codificación Deliberada en $2$ Qubits ($N = 4 = 2^2$)</h3>
+            <p>Elegimos $N=4$ de forma deliberada como potencia exacta de $2$ ($2^2=4$): evita <em>padding</em>, mantiene legible la matriz $4\times 4$ y mapea $\mathbf{u} \in \mathbb{R}^4$ a $|u\rangle = \frac{1}{\|\mathbf{u}\|}\sum_{j=0}^{3} u_{j+1}|j\rangle$.</p>
+          </div>
+        </section>
+
+        <section style="font-size: 0.76em; text-align: center;">
+          <h2 style="display: block; text-align: left;">Animación Paso a Paso: Cómo nace el Laplaciano $L$</h2>
+          <div style="text-align: center; margin: 8px 0;">
+            <img src="./images/origen_laplaciano_calor_ibm.gif"
+              alt="Origen paso a paso de la matriz Laplaciana discreta L"
+              style="max-height: 440px; width: auto; border-radius: 10px; border: 1px solid #cbd5e1; box-shadow: var(--shadow-md);">
+          </div>
+          <p style="font-size: 0.85em; color: var(--text-secondary); text-align: center; margin-top: 6px;">
+            El esténcil de Taylor $(+1, -2, +1)$ recorre los $4$ nodos interiores para construir fila por fila la matriz tridiagonal $L_{4\times 4}$.
+          </p>
+        </section>
+
+        <section style="font-size: 0.76em;">
+          <h2>¿Qué es Diagonalizar una EDP? (Desacoplar Modos)</h2>
+          <p>En la base espacial física, cada nodo depende de sus vecinos (términos fuera de la diagonal en $L$). Diagonalizar consiste en rotar a la <strong>base propia</strong> $V$ donde los modos evolucionan por separado:</p>
+          <div class="math-block">
+            $$L = \underbrace{V}_{\text{regreso a base física}} \cdot \underbrace{\Lambda}_{\text{matriz diagonal }(\lambda_k)} \cdot \underbrace{V^\dagger}_{\text{cambio a base propia}} \quad \Longleftrightarrow \quad \Lambda = V^\dagger L V$$
+          </div>
+          <div class="two-col">
+            <div class="info-card">
+              <h3>Base Física (Matriz Acoplada $L$)</h3>
+              <p>Los elementos $L_{j,j\pm 1} = 2.5$ acoplan nodos adyacentes. Calcular $e^{Lt}$, $e^{iLt}$ o $L^{-1}$ exige operar todo el sistema acoplado.</p>
+            </div>
+            <div class="info-card purple">
+              <h3>Base Propia (Matriz Diagonal $\Lambda$)</h3>
+              <p>Las columnas de $V$ son modos ortogonales $|v_k\rangle$ ($V^\dagger V = I$). En esta base cada modo $c_k = \langle v_k | u_0\rangle$ es un escalar independiente.</p>
+            </div>
+          </div>
+        </section>
+
+        <section style="font-size: 0.72em;">
+          <h2>Cálculo Paso a Paso: Autovalores, Autovectores y Descomposición Espectral</h2>
+          <p>Para nuestro operador de calor $4\times 4$ ($\alpha/\Delta x^2 = 2.5$), resolvemos $\det(L - \lambda I) = 0$:</p>
+          <div class="math-block-gold" style="font-size: 0.9em; padding: 10px 14px;">
+            $$\text{Anillo Periódico: } \lambda_k = -10\sin^2\!\left(\frac{\pi k}{4}\right) \in \{0,\,-5,\,-10,\,-5\} \quad\Big|\quad \text{Dirichlet: } \lambda_j = -10\sin^2\!\left(\frac{j\pi}{5}\right) \approx \{-0.955,\,-3.455,\,-6.545,\,-9.045\}$$
+          </div>
+          <div class="step"><span class="step-num">1</span>
+            <div class="step-content">
+              <p><strong>Proyectar ($V^\dagger$):</strong> transformamos el estado inicial a coeficientes modales $\mathbf{c} = V^\dagger |u_0\rangle$.</p>
+            </div>
+          </div>
+          <div class="step"><span class="step-num">2</span>
+            <div class="step-content">
+              <p><strong>Operar por separado ($f(\Lambda)$):</strong> aplicamos la función escalar a cada $\lambda_k$: difusión térmica ($e^{\lambda_k t}$), simulación unitaria en Qiskit ($e^{i\lambda_k t}$) o inversión lineal HHL ($\lambda_k^{-1}$).</p>
+            </div>
+          </div>
+          <div class="step"><span class="step-num">3</span>
+            <div class="step-content">
+              <p><strong>Reconstruir ($V$):</strong> regresamos al espacio físico con $|u_{\text{final}}\rangle = V\,f(\Lambda)\,V^\dagger |u_0\rangle$.</p>
+            </div>
+          </div>
+        </section>
+
+        <section style="font-size: 0.76em; text-align: center;">
+          <h2 style="display: block; text-align: left;">Diagonalización Espectral Paso a Paso</h2>
+          <div style="text-align: center; margin: 8px 0;">
+            <img src="./images/diagonalizacion_paso_a_paso_ibm.gif"
+              alt="Diagonalización espectral paso a paso"
+              style="max-height: 430px; width: auto; border-radius: 10px; border: 1px solid #cbd5e1; box-shadow: var(--shadow-md);">
+          </div>
+          <p style="font-size: 0.85em; color: var(--text-secondary); text-align: center; margin-top: 6px;">
+            La conjugación unitaria (cálculo funcional espectral) $V \cdot f(\Lambda) \cdot V^\dagger \mathbf{u}_0$ equivale al circuito cuántico $|u_0\rangle \xrightarrow{V^\dagger / \text{QFT}} D(\Lambda) \xrightarrow{V / \text{QFT}^\dagger} |u(t)\rangle$.
+          </p>
+        </section>
+
+        <section style="font-size: 0.76em;">
+          <h2>Contraejemplo: ¿Por qué $L$ NO es Unitario?</h2>
+          <p>Antes de ejecutar circuitos cuánticos, verifiquemos por qué no podemos aplicar $L$ directamente como compuerta:</p>
+          <div class="info-card gold">
+            <h3>Falla Directa de la Matriz Laplaciana $L$</h3>
+            <p>Una compuerta cuántica $U$ debe conservar la norma ($U^\dagger U = I$). Sin embargo, para el caso didáctico $4\times 4$ con $\alpha/\Delta x^2 = 2.5$:</p>
+            <div class="math-block-gold">
+              $$L^\dagger L \neq I, \qquad \det(L) = 5 \cdot 2.5^4 \neq 1, \qquad \|L |u\rangle\|_2 \neq 1$$
+            </div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Operador</th>
+                <th>Propiedad Algebraica</th>
+                <th>¿Conserva Norma?</th>
+                <th>Estado en Qiskit</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Laplaciano $L$</td>
+                <td>Hermitiano negativo definido ($L = L^\dagger$)</td>
+                <td>No ($\lambda_k &lt; 0$)</td>
+                <td><span class="badge badge-red">No Unitario</span></td>
+              </tr>
+              <tr>
+                <td>Propagador $U(t) = e^{iLt}$</td>
+                <td>Exponencial de Hermitiano ($U^\dagger = e^{-iLt}$)</td>
+                <td>Sí ($U^\dagger U = I$)</td>
+                <td><span class="badge badge-green">Unitario Válido</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section style="font-size: 0.74em;">
+          <h2>Paso 2: Base de Pauli y Evolución $U(t) = e^{iLt}$</h2>
+          <div class="two-col">
+            <div>
+              <div class="info-card purple">
+                <h3>Descomposición en Cadenas de Pauli</h3>
+                <p>Cualquier matriz Hermitiana de $4\times 4$ se expande en $\{I, X, Y, Z\}^{\otimes 2}$:</p>
+                <div class="math-block" style="font-size: 0.85em;">
+                  $$L = \sum_{k} c_k P_k, \qquad c_k = \frac{1}{2^n}\operatorname{Tr}(P_k L) \in \mathbb{R}$$
+                </div>
+                <p>En Qiskit 2.6.3 usamos <code>SparsePauliOp.from_operator(L)</code> para obtener los coeficientes $c_k$ y compilar $e^{iLt}$.</p>
+              </div>
+            </div>
+            <div>
+              <pre><code class="language-python">import numpy as np
+from scipy.linalg import expm
+from qiskit import QuantumCircuit
+from qiskit.circuit.library import UnitaryGate
+from qiskit.quantum_info import Operator, SparsePauliOp, Statevector
+
+A = 2.5 * np.array([[2,-1,0,0],[-1,2,-1,0],[0,-1,2,-1],[0,0,-1,2]])
+L = -A
+pauli_L = SparsePauliOp.from_operator(Operator(L))
+
+dt = 0.05
+U_t = expm(1j * L * dt)
+qc = QuantumCircuit(2)
+qc.append(UnitaryGate(U_t, label="exp(iLt)"), [0, 1])
+sv = Statevector.from_instruction(qc)</code></pre>
+            </div>
+          </div>
+          <div class="note">
+            Como $[L] = \text{s}^{-1}$ y $[t] = \text{s}$, el exponente $Lt$ es <strong>adimensional</strong> (en unidades naturales $\hbar = 1$ con Hamiltoniano efectivo $H_{\text{eff}} = -L$); para difusión disipativa pura ($e^{Lt}$) se usan métodos espectrales o estacionarios (Módulos 02–05).
+          </div>
+        </section>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- STACK 2: 02 CALOR 1D CON QFT                                 -->
+      <!-- ============================================================ -->
+      <section>
+        <section class="section-divider">
+          <div class="section-num">02</div>
+          <h2>Calor 1D Periódico con QFT</h2>
+          <p style="color: var(--text-muted);">Diagonalización espectral de matrices circulantes con Transformada de Fourier Cuántica</p>
+          <div style="margin-top: 1em;">
+            <span class="badge badge-blue">Notebook 02</span>
+            <span class="badge badge-purple">QFTGate</span>
+          </div>
+        </section>
+
+        <section style="font-size: 0.74em;">
+          <h2>Fronteras Periódicas y Matrices Circulantes</h2>
+          <p>¿Por qué aparecen los <code>1</code> en las esquinas de $L_{\text{per}}$? Al cerrar la barra en un <strong>anillo periódico</strong> ($u_N = u_0$), el último nodo $u_3$ vuelve a ser vecino directo del primero $u_0$, conectando las entradas $(0,3)$ y $(3,0)$:</p>
+          <div class="math-block">
+            $$L_{\text{per}} = \frac{\alpha}{\Delta x^2} \begin{bmatrix} -2 & 1 & 0 & \mathbf{1} \\ 1 & -2 & 1 & 0 \\ 0 & 1 & -2 & 1 \\ \mathbf{1} & 0 & 1 & -2 \end{bmatrix}, \qquad \mathbf{u}_0 = \begin{bmatrix} 0.0 \\ 1.0 \\ 0.0 \\ -1.0 \end{bmatrix}$$
+          </div>
+          <div class="info-card">
+            <h3>Propiedad Matemática Clave</h3>
+            <p>Toda matriz <strong>circulante</strong> se diagonaliza exactamente mediante la Transformada de Fourier Discreta ($F$), sin importar el tamaño $N = 2^n$:</p>
+            <div class="math-block-gold" style="font-size: 0.9em;">
+              $$L_{\text{per}} = F^\dagger \, \Lambda \, F, \qquad \lambda_k = -\frac{4\alpha}{\Delta x^2} \sin^2\!\left(\frac{\pi k}{N}\right)$$
+            </div>
+          </div>
+        </section>
+
+        <section style="font-size: 0.76em;">
+          <h2>Arquitectura del Circuito $\text{QFT}^\dagger \cdot D(t) \cdot \text{QFT}$</h2>
+          <p>Para evolucionar el estado inicial normalizado $|u_0\rangle$ en el espacio de frecuencias, ejecutamos tres pasos secuenciales:</p>
+          <div class="step"><span class="step-num">1</span>
+            <div class="step-content">
+              <h3>Transformar al Espacio de Fourier ($\text{QFT}$)</h3>
+              <p>Aplicamos <code>QFTGate(n)</code> para cambiar de la base espacial $|x_j\rangle$ a la base de modos de frecuencia $|k\rangle$.</p>
+            </div>
+          </div>
+          <div class="step"><span class="step-num">2</span>
+            <div class="step-content">
+              <h3>Evolución Diagonal en Frecuencias ($D(t)$)</h3>
+              <p>En la base de Fourier, el operador se vuelve diagonal: $D(t) = \operatorname{diag}\!\left(e^{i \lambda_k t}\right)$, implementado con una compuerta unitaria diagonal.</p>
+            </div>
+          </div>
+          <div class="step"><span class="step-num">3</span>
+            <div class="step-content">
+              <h3>Regresar al Espacio Físico ($\text{QFT}^\dagger$)</h3>
+              <p>Aplicamos <code>QFTGate(n).inverse()</code> para recuperar el estado evolucionado $|u(t)\rangle$ en nodos espaciales.</p>
+            </div>
+          </div>
+        </section>
+
+        <section style="font-size: 0.74em;">
+          <h2>Implementación Qiskit 2.6.3 y Validación NumPy</h2>
+          <div class="two-col">
+            <div>
+              <pre><code class="language-python">from qiskit import QuantumCircuit
+from qiskit.circuit.library import QFTGate
+from qiskit.circuit.library import UnitaryGate
+from qiskit.quantum_info import Statevector
+import numpy as np
+
+n_qubits = 2
+N = 2**n_qubits
+k = np.arange(N)
+lambdas = -(4 * 0.1 / 0.2**2) * np.sin(np.pi * k / N)**2
+D_t = np.diag(np.exp(1j * lambdas * t))
+
+qc = QuantumCircuit(n_qubits)
+qc.initialize(u0_norm, range(n_qubits))
+qc.append(QFTGate(n_qubits), range(n_qubits))
+qc.append(UnitaryGate(D_t, label="D(t)"), range(n_qubits))
+qc.append(QFTGate(n_qubits).inverse(), range(n_qubits))
+
+psi_qiskit = Statevector.from_instruction(qc).data</code></pre>
+            </div>
+            <div>
+              <div class="info-card green">
+                <h3>Comparación Espectral vs Qiskit</h3>
+                <p>En simulador de $2$ y $3$ qubits logramos error $&lt; 10^{-12}$ frente a <code>np.fft.fft</code>. Sobre escalamiento asintótico en $d \ge 2$ dimensiones y ventaja cuántica real frente a métodos clásicos de calor, véase <strong>Linden, Montanaro &amp; Shao (2022, <em>Commun. Math. Phys.</em>, <code>arXiv:2004.06516</code>)</strong>.</p>
+              </div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Dimensión</th>
+                    <th>Error L2 vs NumPy</th>
+                    <th>Estado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>2 qubits ($N=4$)</td>
+                    <td>$&lt; 10^{-12}$</td>
+                    <td><span class="badge badge-green">Óptimo</span></td>
+                  </tr>
+                  <tr>
+                    <td>3 qubits ($N=8$)</td>
+                    <td>$&lt; 10^{-12}$</td>
+                    <td><span class="badge badge-green">Óptimo</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section style="font-size: 0.76em; text-align: center;">
+          <h2 style="display: block; text-align: left;">Evolución Espectral QFT en Vivo</h2>
+          <div style="text-align: center; margin: 8px 0;">
+            <img src="./images/diagonalizacion_qft_espectro_ibm.gif"
+              alt="Evolución espectral en tiempo real con QFTGate y rotación de fases"
+              style="max-height: 430px; width: auto; border-radius: 10px; border: 1px solid #cbd5e1; box-shadow: var(--shadow-md);">
+          </div>
+          <p style="font-size: 0.85em; color: var(--text-secondary); text-align: center; margin-top: 6px;">
+            <code>QFTGate</code> mapea la matriz circulante al espectro de fases diagonales $D(t)$ y <code>QFTGate.inverse()</code> reconstruye la distribución térmica espacial $u(x, t)$.
+          </p>
+        </section>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- STACK 3: 03 CALOR ESTACIONARIO CON HHL QISKIT 2.6.3          -->
+      <!-- ============================================================ -->
+      <section>
+        <section class="section-divider">
+          <div class="section-num">03</div>
+          <h2>Calor Estacionario con HHL (Qiskit 2.6.3)</h2>
+          <p style="color: var(--text-muted);">Resolución de la ecuación de Poisson 1D $A\mathbf{u} = \mathbf{b}$ desde cero</p>
+          <div style="margin-top: 1em;">
+            <span class="badge badge-blue">Notebook 03</span>
+            <span class="badge badge-green">SamplerV2</span>
+          </div>
+        </section>
+
+        <section style="font-size: 0.76em; text-align: center;">
+          <h2 style="display: block; text-align: left;">Evolución Física: Tubo con Fuente de Calor hasta el Equilibrio</h2>
+          <div style="text-align: center; margin: 8px 0;">
+            <img src="./images/fisica_tubo_calor_fuente_poisson.gif"
+              alt="Tubo metálico con fuente de calor continua alcanzando régimen estacionario de Poisson"
+              style="max-height: 430px; width: auto; border-radius: 10px; border: 1px solid #cbd5e1; box-shadow: var(--shadow-md);">
+          </div>
+          <p style="font-size: 0.85em; color: var(--text-secondary); text-align: center; margin-top: 6px;">
+            Con una fuente térmica continua $f(x)$, el tubo se calienta hasta estabilizarse ($\partial u/\partial t \to 0$), dando origen a Poisson $A\mathbf{u}=\mathbf{b}$.
+          </p>
+        </section>
+
+        <section style="font-size: 0.74em;">
+          <h2>Problema Estacionario de Transferencia de Calor</h2>
+          <p>¿Por qué $\frac{\partial u}{\partial t} = 0$ convierte el Calor en Poisson ($A\mathbf{u} = \mathbf{b}$)? Con una fuente térmica constante $f(x)$ tras un tiempo largo, la temperatura deja de cambiar y el flujo térmico entrante equilibra exactamente al saliente: $-\alpha u'' = f \implies A\mathbf{u} = \mathbf{b}$.</p>
+          <div class="math-block">
+            $$\underbrace{\frac{\alpha}{\Delta x^2} \begin{bmatrix} 2 & -1 & 0 & 0 \\ -1 & 2 & -1 & 0 \\ 0 & -1 & 2 & -1 \\ 0 & 0 & -1 & 2 \end{bmatrix}}_{A \;=\; A^\dagger \;>\; 0} \mathbf{u} = \underbrace{\begin{bmatrix} 1.0 \\ 0.5 \\ 0.5 \\ 1.0 \end{bmatrix}}_{\mathbf{b}}$$
+          </div>
+          <p style="font-size: 0.88em; margin: 4px 0 8px 0;">
+            <strong>Dimensiones (CGS coherente con el tubo):</strong> $[A] = \text{s}^{-1}$, $[\mathbf{b}] = [q/(\rho c_p)] = {}^\circ\text{C}/\text{s}$ y $[\mathbf{u}] = {}^\circ\text{C}$.
+          </p>
+          <div class="info-card purple">
+            <h3>Descomposición Espectral y Diseño de Circuito HHL</h3>
+            <p>Como $A$ es Hermitiana y definida positiva ($\lambda_j &gt; 0$), HHL expande $|b\rangle = \sum_j \beta_j |u_j\rangle$ e invierte cada modo $|x\rangle = A^{-1}|b\rangle \propto \sum_j \frac{\beta_j}{\lambda_j}|u_j\rangle$. Siguiendo a <strong>Cao, Papageorgiou, Petras, Traub &amp; Kais (2013, <em>New J. Phys.</em>, <code>arXiv:1207.2485</code>)</strong>, los $m$ qubits de reloj y la rotación controlada escalan con la precisión y $\kappa(A)$.</p>
+          </div>
+        </section>
+
+        <section style="font-size: 0.75em;">
+          <h2>Flujo de HHL Construido Desde Cero</h2>
+          <div class="step"><span class="step-num">1</span>
+            <div class="step-content">
+              <h3>Preparación del Estado Fuente $|b\rangle$</h3>
+              <p>Cargamos $\mathbf{b}/\|\mathbf{b}\|_2$ en el registro del sistema ($2$ qubits) mediante <code>StatePreparation</code>.</p>
+            </div>
+          </div>
+          <div class="step"><span class="step-num">2</span>
+            <div class="step-content">
+              <h3>Estimación de Fase Cuántica (QPE)</h3>
+              <p>Usamos un registro de reloj de $m$ qubits y potencias controladas de $U = e^{iAt}$ (<code>UnitaryGate(expm(1j * A * t))</code>) + <code>QFTGate(m).inverse()</code> para codificar $|\tilde{\lambda}_j\rangle$.</p>
+            </div>
+          </div>
+          <div class="step"><span class="step-num">3</span>
+            <div class="step-content">
+              <h3>Rotación Controlada de Ancilla ($1/\lambda_j$)</h3>
+              <p>Rotamos el qubit ancilla con ángulo $\theta_j = 2\arcsin(C/\tilde{\lambda}_j)$: $|0\rangle_{\text{anc}} \to \sqrt{1 - (C/\tilde{\lambda}_j)^2}|0\rangle + \frac{C}{\tilde{\lambda}_j}|1\rangle$.</p>
+            </div>
+          </div>
+          <div class="step"><span class="step-num">4</span>
+            <div class="step-content">
+              <h3>QPE Inversa ($\text{QPE}^\dagger$) y Postselección</h3>
+              <p>Desentrelazamos el registro de reloj devolviéndolo a $|0\dots 0\rangle$ y postseleccionamos la rama con ancilla $= |1\rangle$.</p>
+            </div>
+          </div>
+        </section>
+
+        <section style="font-size: 0.74em;">
+          <h2>Validación Exacta y con <code>SamplerV2</code> en AerSimulator</h2>
+          <div class="two-col">
+            <div>
+              <pre><code class="language-python">from qiskit_aer import AerSimulator
+from qiskit_aer.primitives import SamplerV2
+from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
+
+# Postselección exacta vía Statevector en |ancilla=1, clock=0..0>
+# y simulación estocástica con SamplerV2
+sim = AerSimulator()
+pm = generate_preset_pass_manager(optimization_level=1, backend=sim)
+isa_qc = pm.run(qc_hhl_meas)
+
+sampler = SamplerV2()
+job = sampler.run([isa_qc], shots=8192)
+counts = job.result()[0].data.meas.get_counts()</code></pre>
+            </div>
+            <div>
+              <div class="info-card green">
+                <h3>Métricas de Verificación</h3>
+                <ul>
+                  <li>Solución clásica de referencia: <code>np.linalg.solve(A, b)</code>.</li>
+                  <li>Fidelidad de estado $|\langle u_{\text{exact}} | u_{\text{HHL}} \rangle|^2 &gt; 0.95$.</li>
+                  <li>Cero dependencias heredadas: 100% compatible con Qiskit 2.6.3.</li>
+                </ul>
+              </div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Evaluación</th>
+                    <th>Fidelidad</th>
+                    <th>Estado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Statevector (ancilla=1)</td>
+                    <td>$&gt; 0.95$</td>
+                    <td><span class="badge badge-green">Verificado</span></td>
+                  </tr>
+                  <tr>
+                    <td>AerSimulator <code>SamplerV2</code></td>
+                    <td>$&gt; 0.95$</td>
+                    <td><span class="badge badge-green">Factible</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section style="font-size: 0.76em; text-align: center;">
+          <h2 style="display: block; text-align: left;">Flujo Cuántico HHL Paso a Paso</h2>
+          <div style="text-align: center; margin: 8px 0;">
+            <img src="./images/hhl_flujo_paso_a_paso_ibm.gif"
+              alt="Flujo cuántico del algoritmo HHL paso a paso"
+              style="max-height: 430px; width: auto; border-radius: 10px; border: 1px solid #cbd5e1; box-shadow: var(--shadow-md);">
+          </div>
+          <p style="font-size: 0.85em; color: var(--text-secondary); text-align: center; margin-top: 6px;">
+            $|b\rangle \xrightarrow{\text{QPE}} |\tilde{\lambda}_j\rangle \xrightarrow{R_y(2\arcsin(C/\lambda_j))} \text{QPE}^\dagger$ y postselección en $|1\rangle_{\text{anc}}$ recuperan $|u_{\text{HHL}}\rangle \propto A^{-1}|b\rangle$ con fidelidad $0.9999$.
+          </p>
+        </section>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- STACK 4: 04 AERODINÁMICA FLUJO POTENCIAL CON VQLS Y BERNOULLI -->
+      <!-- ============================================================ -->
+      <section>
+        <section class="section-divider">
+          <div class="section-num">04</div>
+          <h2>Aerodinámica: Flujo Potencial y VQLS</h2>
+          <p style="color: var(--text-muted);">Solver variacional en malla $2\times 4$ (3 qubits) y coeficiente de presión de Bernoulli</p>
+          <div style="margin-top: 1em;">
+            <span class="badge badge-blue">Notebook 04</span>
+            <span class="badge badge-purple">VQLS + EstimatorV2</span>
+          </div>
+        </section>
+
+        <section style="font-size: 0.76em; text-align: center;">
+          <h2 style="display: block; text-align: left;">Evolución Física: Túnel de Viento, Corriente y Presión de Bernoulli</h2>
+          <div style="text-align: center; margin: 8px 0;">
+            <img src="./images/fisica_tunel_viento_potencial.gif"
+              alt="Túnel de viento 2D con líneas de corriente y presión de Bernoulli alrededor de obstáculo"
+              style="max-height: 430px; width: auto; border-radius: 10px; border: 1px solid #cbd5e1; box-shadow: var(--shadow-md);">
+          </div>
+          <p style="font-size: 0.85em; color: var(--text-secondary); text-align: center; margin-top: 6px;">
+            Las partículas aceleran al rodear el obstáculo reduciendo la presión ($C_p &lt; 0$ en azul) y frenan en el punto de estancamiento ($C_p \approx +1$ en rojo).
+          </p>
+        </section>
+
+        <section style="font-size: 0.72em;">
+          <h2>Flujo Potencial 2D Incompresible ($\nabla^2 \phi = 0$)</h2>
+          <p><strong>¿De dónde sale $\nabla^2 \phi = 0$?</strong> Combinando conservación de masa en fluido incompresible ($\nabla \cdot \mathbf{v} = 0$: lo que entra a una celda debe salir) con flujo irrotacional ($\mathbf{v} = \nabla \phi$) obtenemos $\nabla \cdot (\nabla \phi) = \nabla^2 \phi = 0 \implies A_8\boldsymbol{\phi} = \mathbf{b}_8$.</p>
+          <div class="two-col">
+            <div class="info-card">
+              <h3>¿Por qué <code>-4</code> en la diagonal 2D (y no <code>-2</code>)?</h3>
+              <p>En 1D cada nodo tiene $2$ vecinos (izquierda/derecha: $+1, -2, +1$). En una malla 2D ($2\times 4$, $3$ qubits) cada nodo interior tiene <strong>$4$ vecinos</strong> (arriba, abajo, izquierda, derecha): $\phi_{i-1,j}+\phi_{i+1,j}+\phi_{i,j-1}+\phi_{i,j+1} - 4\phi_{i,j}$.</p>
+            </div>
+            <div class="info-card gold">
+              <h3>Intuición de Bernoulli ($C_p$)</h3>
+              <p>Variables <strong>adimensionalizadas</strong> respecto a la cuerda $L_c$ y velocidad libre $U_\infty$ ($U_\infty^* = 1.0$, $\Delta x^* = 0.25$, $A_8$ absorbe $\Delta x^{*2}$ en $\mathbf{b}_8$). Donde el flujo acelera la presión cae: $C_p = 1 - \left(\frac{|\mathbf{v}|}{U_\infty}\right)^2 \le 1$ es adimensional e invariante de escala ($C_p = 1$ estancamiento, $C_p &lt; 0$ succión).</p>
+            </div>
+          </div>
+        </section>
+
+        <section style="font-size: 0.74em;">
+          <h2>Variational Quantum Linear Solver (VQLS)</h2>
+          <p>Siguiendo el costo operacional de <strong>Bravo-Prieto et al. (2023, <em>Quantum</em> 7, 1188, <code>arXiv:1909.05820</code>)</strong> y su aplicación a flujo potencial aerodinámico en <strong>Potential/Stokes VQLS (2023, <code>arXiv:2303.01805</code>)</strong>, minimizamos con circuitos cortos:</p>
+          <div class="math-block-gold">
+            $$C(\boldsymbol{\theta}) = \frac{\langle \psi(\boldsymbol{\theta}) | A^\dagger (I - |b\rangle\langle b|) A | \psi(\boldsymbol{\theta}) \rangle}{\langle \psi(\boldsymbol{\theta}) | A^\dagger A | \psi(\boldsymbol{\theta}) \rangle} = 1 - \frac{|\langle b | A | \psi(\boldsymbol{\theta}) \rangle|^2}{\| A | \psi(\boldsymbol{\theta}) \rangle \|^2}$$
+          </div>
+          <div class="step"><span class="step-num">1</span>
+            <div class="step-content">
+              <h3>Ansatz Parametrizado $|\psi(\boldsymbol{\theta})\rangle$</h3>
+              <p>Construimos un circuito variacional de $3$ qubits con compuertas <code>ry</code> y entrelazamiento <code>cx</code> (<code>real_amplitudes</code>).</p>
+            </div>
+          </div>
+          <div class="step"><span class="step-num">2</span>
+            <div class="step-content">
+              <h3>Evaluación de Observables y Optimización</h3>
+              <p>Expresamos $A^\dagger A$ y $A^\dagger |b\rangle\langle b| A$ como <code>SparsePauliOp</code>, evaluamos con <code>StatevectorEstimator</code> / <code>EstimatorV2</code> y minimizamos con <code>scipy.optimize.minimize</code>.</p>
+            </div>
+          </div>
+        </section>
+
+        <section style="font-size: 0.74em;">
+          <h2>Resultados: Fidelidad del Potencial y Perfil $C_p$</h2>
+          <div class="two-col">
+            <div>
+              <pre><code class="language-python">from qiskit.circuit.library import real_amplitudes
+from qiskit.primitives import StatevectorEstimator
+from qiskit.quantum_info import SparsePauliOp
+from scipy.optimize import minimize
+
+ansatz = real_amplitudes(num_qubits=3, reps=3)
+op_AA = SparsePauliOp.from_operator(A_8.T @ A_8)
+op_Ab = SparsePauliOp.from_operator(A_8.T @ np.outer(b_norm, b_norm) @ A_8)
+
+estimator = StatevectorEstimator()
+# C(theta) = 1 - <op_Ab> / <op_AA>
+# Tras minimizar con BFGS/COBYLA:
+# fidelidad |<phi_exact | phi_vqls>|^2 > 0.95</code></pre>
+            </div>
+            <div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Magnitud Física</th>
+                    <th>Método Clásico</th>
+                    <th>VQLS (Qiskit 2.6.3)</th>
+                    <th>Estado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Potencial $\boldsymbol{\phi}$</td>
+                    <td><code>np.linalg.solve</code></td>
+                    <td>Ansatz $3$ qubits</td>
+                    <td><span class="badge badge-green">Fidelidad &gt; 0.95</span></td>
+                  </tr>
+                  <tr>
+                    <td>Velocidad $|\mathbf{v}|$</td>
+                    <td>Gradiente centrado</td>
+                    <td>Gradiente de $\boldsymbol{\phi}_{\text{VQLS}}$</td>
+                    <td><span class="badge badge-blue">Consistente</span></td>
+                  </tr>
+                  <tr>
+                    <td>Presión $C_p$</td>
+                    <td>Bernoulli exacto</td>
+                    <td>$1 - (|\mathbf{v}|/U_\infty)^2$</td>
+                    <td><span class="badge badge-gold">Validado</span></td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="note">
+                Cuando $C(\boldsymbol{\theta}) \to 0$, el vector $A|\psi(\boldsymbol{\theta})\rangle$ queda alineado con $|b\rangle$, garantizando que $|\psi(\boldsymbol{\theta})\rangle \propto \boldsymbol{\phi}_{\text{exact}}$.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section style="font-size: 0.76em; text-align: center;">
+          <h2 style="display: block; text-align: left;">Convergencia VQLS y Campo de Presión Bernoulli</h2>
+          <div style="text-align: center; margin: 8px 0;">
+            <img src="./images/vqls_aerodinamica_bernoulli_ibm.gif"
+              alt="Convergencia VQLS en malla 2x4 y campo de presión de Bernoulli"
+              style="max-height: 430px; width: auto; border-radius: 10px; border: 1px solid #cbd5e1; box-shadow: var(--shadow-md);">
+          </div>
+          <p style="font-size: 0.85em; color: var(--text-secondary); text-align: center; margin-top: 6px;">
+            La optimización BFGS lleva $C(\boldsymbol{\theta}) \to 10^{-15}$ sobre $3$ qubits, reconstruyendo $\boldsymbol{\phi}$, $\mathbf{v}=\nabla\phi$ y $C_p = 1 - (|\mathbf{v}|/U_\infty)^2$.
+          </p>
+        </section>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- STACK 5: 05 ADVECCIÓN NO HERMITIANA Y DILATACIÓN             -->
+      <!-- ============================================================ -->
+      <section>
+        <section class="section-divider">
+          <div class="section-num">05</div>
+          <h2>Advección No Hermitiana y Dilatación</h2>
+          <p style="color: var(--text-muted);">Superando la asimetría en capa límite 1D con dilatación $\tilde{A}$ y ecuaciones normales</p>
+          <div style="margin-top: 1em;">
+            <span class="badge badge-blue">Notebook 05</span>
+            <span class="badge badge-gold">Aerodinámica 1D</span>
+          </div>
+        </section>
+
+        <section style="font-size: 0.76em; text-align: center;">
+          <h2 style="display: block; text-align: left;">Evolución Física: Viento, Arrastre y Difusión en Capa Límite</h2>
+          <div style="text-align: center; margin: 8px 0;">
+            <img src="./images/fisica_viento_adveccion_difusion.gif"
+              alt="Arrastre convectivo del viento y difusión viscosa en capa límite 1D"
+              style="max-height: 430px; width: auto; border-radius: 10px; border: 1px solid #cbd5e1; box-shadow: var(--shadow-md);">
+          </div>
+          <p style="font-size: 0.85em; color: var(--text-secondary); text-align: center; margin-top: 6px;">
+            El viento ($c\,\partial u/\partial x$) arrastra el pulso hacia aguas abajo mientras la viscosidad ($\nu\,\partial^2 u/\partial x^2$) lo ensancha, rompiendo la simetría.
+          </p>
+        </section>
+
+        <section style="font-size: 0.72em;">
+          <h2>Contraejemplo: Advección-Difusión No Hermitiana</h2>
+          <p><strong>¿Qué es la advección?</strong> Es el transporte dirigido de calor o momento arrastrado por el viento ($c\,u_x$). Con $c = 1.0$, $\nu = 0.25$, $\Delta x = 0.2$, nuestro caso tiene $Pe_{\Delta x} = \frac{1.0\times 0.2}{0.25} = 0.8 &lt; 2$ ($Pe_{\text{global}} = 4.0$, régimen laminar mixto; en CGS equivale a aire lento $c = 1\;\text{cm/s}$, $\nu = 0.25\;\text{cm}^2/\text{s}$ cercano al aire a $20\,^\circ\text{C}$). Aplicamos <strong>upwind</strong> de forma preventiva para garantizar monotonicidad para cualquier $Pe_{\Delta x}$ y evidenciar la ruptura de simetría $A \neq A^\dagger$:</p>
+          <div class="math-block" style="padding: 10px 14px;">
+            $$c \frac{\partial u}{\partial x} - \nu \frac{\partial^2 u}{\partial x^2} = f, \quad u_x \approx \frac{u_j - u_{j-1}}{\Delta x} \quad \Longrightarrow \quad A_{4\times 4} \neq A_{4\times 4}^\dagger$$
+          </div>
+          <div class="info-card gold">
+            <h3>¿Por qué falla la evolución directa $e^{iAt}$?</h3>
+            <p>El esténcil direccional upwind rompe la simetría matricial ($A \neq A^\dagger$). Al evaluar $U = e^{iAt}$, se viola la unitariedad $(e^{iAt})^\dagger = e^{-iA^\dagger t} \neq e^{-iAt} \implies U^\dagger U \neq I$.</p>
+          </div>
+        </section>
+
+        <section style="font-size: 0.73em;">
+          <h2>Solución 1: Dilatación Hermitiana ($3$ Qubits)</h2>
+          <p>Duplicamos el espacio con un qubit auxiliar para incrustar $A_{4\times 4}$ en un bloque Hermitiano $\tilde{A}_{8\times 8}$, estrategia afín a la simulación Hamiltoniana de advección (<strong>Brearley &amp; Laizet, 2024, <em>Phys. Rev. A</em> 110, 012430, <code>arXiv:2312.09784</code>; ext. 2025, <em>Phys. Rev. A</em> 112, L010401</strong>) y a la <strong>Schrödingerisation</strong> (<strong>Jin, Liu &amp; Yu, 2023, <code>arXiv:2212.13969</code></strong>):</p>
+          <div class="math-block">
+            $$\tilde{A} = \begin{bmatrix} \mathbf{0} & A \\ A^\dagger & \mathbf{0} \end{bmatrix}, \qquad \tilde{A} \begin{bmatrix} \mathbf{0} \\ \mathbf{u} \end{bmatrix} = \begin{bmatrix} \mathbf{b} \\ \mathbf{0} \end{bmatrix}$$
+          </div>
+          <div class="two-col">
+            <div class="info-card green">
+              <h3>Propiedades de $\tilde{A}$</h3>
+              <ul>
+                <li>$\tilde{A}^\dagger = \tilde{A}$ por construcción, sin importar cuán asimétrica sea $A$.</li>
+                <li>$e^{i\tilde{A}t}$ es <strong>exactamente unitario</strong> en Qiskit 2.6.3 ($\|U^\dagger U - I\| &lt; 10^{-14}$).</li>
+              </ul>
+            </div>
+            <div class="info-card">
+              <h3>Costo en Qubits</h3>
+              <p>Pasamos de $n$ qubits a $n + 1$ qubits ($2 \to 3$ qubits para $N=4$ nodos), habilitando simulación unitaria y HHL sobre EDPs con advección.</p>
+            </div>
+          </div>
+        </section>
+
+        <section style="font-size: 0.73em;">
+          <h2>Solución 2: Ecuaciones Normales con VQLS</h2>
+          <p>Como alternativa variacional sin duplicar qubits (en línea con ecuaciones normales y métodos variacionales para advección; <strong>Brearley &amp; Laizet, 2024, <code>arXiv:2312.09784</code></strong>), multiplicamos por $A^\dagger$ para obtener un sistema Hermitiano semidefinido positivo:</p>
+          <div class="math-block-gold">
+            $$(A^\dagger A)\,\mathbf{u} = A^\dagger \mathbf{b}, \qquad H_{\text{norm}} = A^\dagger A = H_{\text{norm}}^\dagger \ge 0$$
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Enfoque</th>
+                <th>Qubits</th>
+                <th>Operador</th>
+                <th>Unitariedad $e^{iMt}$</th>
+                <th>Fidelidad vs <code>solve</code></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Matriz directa $A$</td>
+                <td>2</td>
+                <td>No Hermitiano ($A \neq A^\dagger$)</td>
+                <td><span class="badge badge-red">No Unitario</span></td>
+                <td>No aplicable</td>
+              </tr>
+              <tr>
+                <td>Dilatación $\tilde{A}$</td>
+                <td>3</td>
+                <td>Hermitiano indefinido</td>
+                <td><span class="badge badge-green">Unitario Exacto</span></td>
+                <td>Validado en Qiskit</td>
+              </tr>
+              <tr>
+                <td>Normal VQLS ($A^\dagger A$)</td>
+                <td>2</td>
+                <td>Hermitiano $&gt; 0$</td>
+                <td><span class="badge badge-purple">Hermitiano</span></td>
+                <td><span class="badge badge-green">&gt; 0.95</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section style="font-size: 0.76em; text-align: center;">
+          <h2 style="display: block; text-align: left;">Advección No Hermitiana y Dilatación en Bloques</h2>
+          <div style="text-align: center; margin: 8px 0;">
+            <img src="./images/adveccion_dilatacion_hermitiana_ibm.gif"
+              alt="Advección no Hermitiana, dilatación en bloques y ecuaciones normales VQLS"
+              style="max-height: 430px; width: auto; border-radius: 10px; border: 1px solid #cbd5e1; box-shadow: var(--shadow-md);">
+          </div>
+          <p style="font-size: 0.85em; color: var(--text-secondary); text-align: center; margin-top: 6px;">
+            Cuando $A \neq A^\dagger$ rompe la unitariedad de $e^{iAt}$, la dilatación $\tilde{A}=\begin{bmatrix}0&amp;A\\A^\dagger&amp;0\end{bmatrix}$ restaura $e^{i\tilde{A}t}$ unitario y $(A^\dagger A)\mathbf{u}=A^\dagger\mathbf{b}$ converge con VQLS.
+          </p>
+        </section>
+      </section>
+
+      <!-- ============================================================ -->
+      <!-- STACK 6: 06 MICRO-CASO 2x2 Y BENCHMARK CON RUIDO             -->
+      <!-- ============================================================ -->
+      <section>
+        <section class="section-divider">
+          <div class="section-num">06</div>
+          <h2>Micro-caso 2×2 y Benchmark con Ruido</h2>
+          <p style="color: var(--text-muted);">Cálculo analítico de 1 qubit y evaluación con <code>NoiseModel</code> en Qiskit 2.6.3</p>
+          <div style="margin-top: 1em;">
+            <span class="badge badge-blue">Notebook 06</span>
+            <span class="badge badge-gold">Benchmark NISQ</span>
+          </div>
+        </section>
+
+        <section style="font-size: 0.76em;">
+          <h2>Micro-caso Didáctico $2\times 2$ Calculado a Mano (1 Qubit)</h2>
+          <p>Antes de escalar a mallas grandes, resolvemos analíticamente un sistema de $1$ qubit ($N = 2$ nodos) paso a paso:</p>
+          <div class="math-block-gold">
+            $$A = \begin{bmatrix} 1.5 & -0.5 \\ -0.5 & 1.5 \end{bmatrix}, \qquad \mathbf{b} = \begin{bmatrix} 1 \\ 0 \end{bmatrix} \quad \Longrightarrow \quad \mathbf{u}_{\text{exact}} = \frac{1}{2}\begin{bmatrix} 1.5 \\ 0.5 \end{bmatrix}$$
+          </div>
+          <div class="step"><span class="step-num">1</span>
+            <div class="step-content">
+              <h3>Eigenvalores y Eigenvectores Exactos</h3>
+              <p>$\lambda_1 = 1$ con $|v_1\rangle = |+\rangle$, y $\lambda_2 = 2$ con $|v_2\rangle = |-\rangle$. Por tanto, $A = 1.5\,I - 0.5\,X$.</p>
+            </div>
+          </div>
+          <div class="step"><span class="step-num">2</span>
+            <div class="step-content">
+              <h3>Circuito Analítico de 1 Qubit y Verificación Qiskit</h3>
+              <p>El estado normalizado $|u_{\text{norm}}\rangle = \frac{1}{\sqrt{10}}(3|0\rangle + |1\rangle)$ se prepara con una sola rotación $R_y(\theta)$ donde $\theta = 2\arctan(1/3)$, coincidiendo con HHL y VQLS al $100\%$.</p>
+            </div>
+          </div>
+        </section>
+
+        <section style="font-size: 0.74em;">
+          <h2>Transpilación y Simulación con Ruido en <code>AerSimulator</code></h2>
+          <div class="two-col">
+            <div>
+              <pre><code class="language-python">from qiskit.transpiler.preset_passmanagers import generate_preset_pass_manager
+from qiskit_aer import AerSimulator
+from qiskit_aer.noise import NoiseModel, depolarizing_error
+
+noise_model = NoiseModel()
+noise_model.add_all_qubit_quantum_error(
+    depolarizing_error(0.002, 1), ["rx", "ry", "rz", "sx", "h"]
+)
+noise_model.add_all_qubit_quantum_error(
+    depolarizing_error(0.015, 2), ["cx", "cz"]
+)
+
+backend_noisy = AerSimulator(noise_model=noise_model)
+pm = generate_preset_pass_manager(optimization_level=3, backend=backend_noisy)
+isa_qc = pm.run(qc)
+print("Profundidad:", isa_qc.depth(), "2Q:", isa_qc.count_ops().get("cx", 0))</code></pre>
+            </div>
+            <div>
+              <div class="info-card gold">
+                <h3>Impacto del Ruido Depolarizante</h3>
+                <ul>
+                  <li><strong>Profundidad y compuertas 2Q:</strong> HHL presenta mayor profundidad transpilada por la cascada QPE / $\text{QPE}^\dagger$, sufriendo mayor caída de fidelidad bajo ruido en 2Q.</li>
+                  <li><strong>VQLS y circuitos QFT compactos:</strong> requieren menor profundidad y mantienen mejor fidelidad en dispositivos NISQ ruidosos.</li>
+                </ul>
+              </div>
+              <div class="note">
+                <code>optimization_level=3</code> en <code>generate_preset_pass_manager</code> reduce significativamente las compuertas CNOT antes de simular con <code>NoiseModel</code>.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section style="font-size: 0.76em; text-align: center;">
+          <h2 style="display: block; text-align: left;">Impacto del Ruido Depolarizante: NISQ vs. FTQC</h2>
+          <div style="text-align: center; margin: 8px 0;">
+            <img src="./images/benchmark_ruido_nisq_vs_hhl_ibm.gif"
+              alt="Comparativa de fidelidad bajo ruido depolarizante entre VQLS, QFT y HHL"
+              style="max-height: 430px; width: auto; border-radius: 10px; border: 1px solid #cbd5e1; box-shadow: var(--shadow-md);">
+          </div>
+          <p style="font-size: 0.85em; color: var(--text-secondary); text-align: center; margin-top: 6px;">
+            Al variar $p_{2Q} \in [0, 0.015]$, los circuitos cortos (VQLS y QFT con $2$ compuertas 2Q) preservan $F \approx 0.98$, mientras HHL ($406$ compuertas 2Q) requiere corrección FTQC.
+          </p>
+        </section>
+
+        <section style="font-size: 0.72em;">
+          <h2>Tabla Comparativa Final: ¿Cuándo Usar Cada Método?</h2>
+          <table class="comparison-table">
+            <thead>
+              <tr>
+                <th>Método</th>
+                <th>Tipo de EDP</th>
+                <th>Profundidad / 2Q</th>
+                <th>Régimen Hardware</th>
+                <th>Estado Didáctico</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Clásico (NumPy / FEM)</td>
+                <td>Lineal y No Lineal</td>
+                <td>N/A (CPU)</td>
+                <td>Clásico HPC</td>
+                <td><span class="badge badge-blue">Referencia Exacta</span></td>
+              </tr>
+              <tr>
+                <td>QFT Espectral</td>
+                <td>Periódica / Circulante</td>
+                <td>Baja ($\mathcal{O}(n^2)$ + diag.)</td>
+                <td>Simulador / FTQC cercano</td>
+                <td><span class="badge badge-green">Error &lt; 10⁻⁶</span></td>
+              </tr>
+              <tr>
+                <td>HHL (QPE + Ancilla)</td>
+                <td>Lineal Hermitiana $A\mathbf{u}=\mathbf{b}$</td>
+                <td>Alta (QPE + $\text{QPE}^\dagger$)</td>
+                <td>FTQC (Tolerante a fallos)</td>
+                <td><span class="badge badge-purple">Fidelidad &gt; 0.95</span></td>
+              </tr>
+              <tr>
+                <td>VQLS (+ Dilatación)</td>
+                <td>Hermitiana y No Hermitiana</td>
+                <td>Baja–Media (Ansatz)</td>
+                <td>NISQ (Híbrido)</td>
+                <td><span class="badge badge-gold">Fidelidad &gt; 0.95</span></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="note">
+            En dinámica de fluidos cuántica (QCFD; <strong>Bharadwaj &amp; Sreenivasan, NYU</strong>), HHL ofrece ventaja asintótica en hardware <strong>FTQC</strong> tolerante a fallos, mientras que VQLS y circuitos cortos dominan la era <strong>NISQ</strong> actual.
+          </div>
+        </section>
+
+        <section style="font-size: 0.66em;">
+          <h2>Referencias y Papers Guía (APA 7)</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Referencia (APA 7)</th>
+                <th>Aporte Clave al Curso</th>
+                <th>Identificador</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Linden, N., Montanaro, A., &amp; Shao, C. (2022). Quantum vs. classical algorithms for solving the heat equation. <em>Commun. Math. Phys.</em></td>
+                <td>Escalamiento de $\kappa(A)\propto N^2$, QFT y complejidad en $d\ge 2$.</td>
+                <td><code>arXiv:2004.06516</code></td>
+              </tr>
+              <tr>
+                <td>Cao, Y., Papageorgiou, A., Petras, I., Traub, J., &amp; Kais, S. (2013). Quantum algorithm and circuit design solving the Poisson equation. <em>New J. Phys.</em></td>
+                <td>Diseño de circuitos HHL/QPE, registro reloj $m$ y dependencia en $\kappa(A)$.</td>
+                <td><code>arXiv:1207.2485</code></td>
+              </tr>
+              <tr>
+                <td>Bravo-Prieto, C., LaRose, R., Cerezo, M., Subasi, Y., Cincio, L., &amp; Coles, P. J. (2023). Variational quantum linear solver. <em>Quantum</em>, 7, 1188.</td>
+                <td>Formulación operacional del costo VQLS $C(\boldsymbol{\theta})$ en NISQ.</td>
+                <td><code>arXiv:1909.05820</code></td>
+              </tr>
+              <tr>
+                <td>Potential / Stokes VQLS (2023). Variational quantum linear solver for aerodynamic potential &amp; Stokes flow around obstacles/airfoils.</td>
+                <td>Aplicación directa de VQLS a flujo potencial 2D y obstáculos.</td>
+                <td><code>arXiv:2303.01805</code></td>
+              </tr>
+              <tr>
+                <td>Brearley, P., &amp; Laizet, S. (2024; ext. 2025). Quantum algorithm for solving the advection equation. <em>Phys. Rev. A</em> 110, 012430 / 112, L010401.</td>
+                <td>Advección no Hermitiana, esquemas upwind y simulación unitaria.</td>
+                <td><code>arXiv:2312.09784</code></td>
+              </tr>
+              <tr>
+                <td>Jin, S., Liu, N., &amp; Yu, Y. (2023). Quantum simulation of PDEs via Schrödingerisation.</td>
+                <td>Dilatación / mapeo de EDPs no unitarias a evolución tipo Schrödinger.</td>
+                <td><code>arXiv:2212.13969</code></td>
+              </tr>
+              <tr>
+                <td>Bharadwaj, S. S., &amp; Sreenivasan, K. R. (NYU, línea QCFD). Quantum Computational Fluid Dynamics.</td>
+                <td>Marco comparativo FTQC (HHL) vs. NISQ (VQLS) en CFD.</td>
+                <td>Línea QCFD NYU</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="title-slide">
+          <h1>¡Explora los 6 Notebooks!</h1>
+          <p class="subtitle" style="margin-top: 0.8em;">
+            📓 Abre <code>notebooks/01_edp_a_operadores_cuanticos.ipynb</code> hasta <code>06_microcaso_a_mano_y_benchmark_ruido.ipynb</code><br>
+            🌐 Regresa al portal principal en <code>index.html</code> para filtrar, previsualizar y descargar cada cuaderno.
+          </p>
+          <div style="margin-top: 1.4em;">
+            <span class="badge badge-blue">Qiskit 2.6.3</span>
+            <span class="badge badge-green">AerSimulator 0.18.4</span>
+            <span class="badge badge-purple">100% Local</span>
+          </div>
+        </section>
+      </section>
+
+    </div><!-- /.slides -->
+  </div><!-- /.reveal -->
+
+  <!-- Reveal.js Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/math/math.js"></script>
+  <script src="./js/gif_frames_manifest.js"></script>
+  <script>
+    Reveal.initialize({
+      hash: true,
+      center: true,
+      slideNumber: 'c/t',
+      width: 1280,
+      height: 720,
+      margin: 0.08,
+      transition: 'slide',
+      transitionSpeed: 'default',
+      katex: {
+        version: '0.16.11',
+        delimiters: [
+          { left: '$$', right: '$$', display: true },
+          { left: '$', right: '$', display: false },
+          { left: '\\(', right: '\\)', display: false },
+          { left: '\\[', right: '\\]', display: true }
+        ]
+      },
+      plugins: [RevealHighlight, RevealNotes, RevealMath.KaTeX]
+    });
+
+    function initGifPlayers() {
+      const manifest = window.GIF_FRAMES_MANIFEST || {};
+      const gifImages = document.querySelectorAll('.reveal .slides img[src$=".gif"]');
+      const controllers = [];
+
+      gifImages.forEach((img) => {
+        if (img.closest('.gif-player')) return;
+
+        const baseSrc = img.getAttribute('src');
+        const fileName = baseSrc.split('/').pop().split('?')[0];
+        const entry = manifest[fileName];
+        if (!entry || !Array.isArray(entry.frames) || entry.frames.length === 0) return;
+
+        const frames = entry.frames;
+        const durations = Array.isArray(entry.durations) ? entry.durations : [];
+        const total = frames.length;
+
+        // Precarga de cuadros PNG para transiciones instantáneas y sin parpadeos
+        frames.forEach((frameSrc) => {
+          const preload = new Image();
+          preload.src = frameSrc;
+        });
+
+        img.dataset.baseSrc = baseSrc;
+        img.removeAttribute('style');
+        img.title = 'Clic para pausar / reanudar';
+
+        const player = document.createElement('div');
+        player.className = 'gif-player';
+
+        const stage = document.createElement('div');
+        stage.className = 'gif-stage';
+
+        const controls = document.createElement('div');
+        controls.className = 'gif-controls';
+
+        const btnPrev = document.createElement('button');
+        btnPrev.type = 'button';
+        btnPrev.className = 'gif-btn gif-btn-step';
+        btnPrev.textContent = '⏮';
+        btnPrev.title = 'Cuadro anterior';
+
+        const btnToggle = document.createElement('button');
+        btnToggle.type = 'button';
+        btnToggle.className = 'gif-btn';
+        btnToggle.textContent = '⏸ Pausar';
+
+        const btnNext = document.createElement('button');
+        btnNext.type = 'button';
+        btnNext.className = 'gif-btn gif-btn-step';
+        btnNext.textContent = '⏭';
+        btnNext.title = 'Siguiente cuadro';
+
+        const btnRestart = document.createElement('button');
+        btnRestart.type = 'button';
+        btnRestart.className = 'gif-btn gif-btn-step';
+        btnRestart.textContent = '↺';
+        btnRestart.title = 'Reiniciar desde Cuadro 1';
+
+        const counterPill = document.createElement('span');
+        counterPill.className = 'gif-counter';
+        counterPill.textContent = `Cuadro 1 / ${total}`;
+
+        const statusPill = document.createElement('span');
+        statusPill.className = 'gif-status';
+        statusPill.textContent = '● En vivo';
+
+        const parent = img.parentNode;
+        parent.insertBefore(player, img);
+        stage.appendChild(img);
+        controls.appendChild(btnPrev);
+        controls.appendChild(btnToggle);
+        controls.appendChild(btnNext);
+        controls.appendChild(btnRestart);
+        controls.appendChild(counterPill);
+        controls.appendChild(statusPill);
+        player.appendChild(stage);
+        player.appendChild(controls);
+
+        let idx = 0;
+        let timerId = null;
+        let playing = false;
+        let manualPaused = false;
+
+        function clearTimer() {
+          if (timerId !== null) {
+            window.clearTimeout(timerId);
+            timerId = null;
+          }
+        }
+
+        function renderFrame(targetIdx) {
+          idx = ((targetIdx % total) + total) % total;
+          img.src = frames[idx];
+          counterPill.textContent = `Cuadro ${idx + 1} / ${total}`;
+        }
+
+        function scheduleNext() {
+          clearTimer();
+          if (!playing) return;
+          const delay = Number(durations[idx]) > 0 ? Number(durations[idx]) : 1000;
+          timerId = window.setTimeout(() => {
+            if (!playing) return;
+            renderFrame(idx + 1);
+            scheduleNext();
+          }, delay);
+        }
+
+        function pause(isManual) {
+          clearTimer();
+          playing = false;
+          if (isManual) manualPaused = true;
+          btnToggle.textContent = '▶ Reanudar';
+          btnToggle.classList.add('is-paused');
+          statusPill.textContent = '⏸ Pausado';
+          statusPill.classList.add('is-paused');
+        }
+
+        function play(clearManual) {
+          if (clearManual) manualPaused = false;
+          clearTimer();
+          playing = true;
+          btnToggle.textContent = '⏸ Pausar';
+          btnToggle.classList.remove('is-paused');
+          statusPill.textContent = '● En vivo';
+          statusPill.classList.remove('is-paused');
+          scheduleNext();
+        }
+
+        function toggle() {
+          if (playing) {
+            pause(true);
+          } else {
+            play(true);
+          }
+        }
+
+        function step(delta) {
+          pause(true);
+          renderFrame(idx + delta);
+        }
+
+        function restart() {
+          renderFrame(0);
+          play(true);
+        }
+
+        btnPrev.addEventListener('click', () => step(-1));
+        btnToggle.addEventListener('click', toggle);
+        btnNext.addEventListener('click', () => step(1));
+        btnRestart.addEventListener('click', restart);
+        img.addEventListener('click', toggle);
+
+        renderFrame(0);
+
+        const slide = img.closest('section');
+        controllers.push({
+          slide,
+          onEnter() {
+            if (!manualPaused) play(false);
+          },
+          onLeave() {
+            clearTimer();
+            playing = false;
+          }
+        });
+      });
+
+      function syncActiveSlide(activeSlide) {
+        controllers.forEach((ctrl) => {
+          if (ctrl.slide === activeSlide) {
+            ctrl.onEnter();
+          } else {
+            ctrl.onLeave();
+          }
+        });
+      }
+
+      Reveal.on('ready', (event) => {
+        syncActiveSlide(event.currentSlide);
+      });
+      Reveal.on('slidechanged', (event) => {
+        syncActiveSlide(event.currentSlide);
+      });
+
+      const currentSlide = typeof Reveal.getCurrentSlide === 'function' ? Reveal.getCurrentSlide() : null;
+      if (currentSlide) {
+        syncActiveSlide(currentSlide);
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initGifPlayers);
+    } else {
+      initGifPlayers();
+    }
+  </script>
+</body>
+
+</html>

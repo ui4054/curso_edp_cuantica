@@ -1,0 +1,294 @@
+{
+  "nombre": "Curso EDP Cuántica - Casos de Referencia (Calor 1D y Aerodinámica)",
+  "descripcion": "Conjunto compartido de sistemas discretizados para resolver ecuaciones diferenciales parciales en circuitos cuánticos (Qiskit 2.6.3 + AerSimulator).",
+  "calor_1d": {
+    "descripcion": "Ecuación del calor 1D en malla de 4 nodos (condiciones Dirichlet para estado estacionario y periódicas para evolución espectral QFT).",
+    "n_nodos": 4,
+    "alpha": 0.1,
+    "dx": 0.2,
+    "dt": 0.05,
+    "pasos_t": 5,
+    "t_total": 0.25,
+    "fuente_estacionaria_b": [
+      1.0,
+      0.5,
+      0.5,
+      1.0
+    ],
+    "condicion_inicial_periodica": [
+      0.0,
+      1.0,
+      0.0,
+      -1.0
+    ],
+    "A_dirichlet": [
+      [
+        5.0,
+        -2.5,
+        0.0,
+        0.0
+      ],
+      [
+        -2.5,
+        5.0,
+        -2.5,
+        0.0
+      ],
+      [
+        0.0,
+        -2.5,
+        5.0,
+        -2.5
+      ],
+      [
+        0.0,
+        0.0,
+        -2.5,
+        5.0
+      ]
+    ],
+    "L_periodico": [
+      [
+        5.0,
+        -2.5,
+        0.0,
+        -2.5
+      ],
+      [
+        -2.5,
+        5.0,
+        -2.5,
+        0.0
+      ],
+      [
+        0.0,
+        -2.5,
+        5.0,
+        -2.5
+      ],
+      [
+        -2.5,
+        0.0,
+        -2.5,
+        5.0
+      ]
+    ],
+    "u_estacionario": [
+      0.6,
+      0.8,
+      0.8,
+      0.6
+    ],
+    "u_periodico_t": [
+      0.0,
+      0.2865047969,
+      -0.0,
+      -0.2865047969
+    ]
+  },
+  "aerodinamica_potencial_2d": {
+    "descripcion": "Flujo potencial incompresible 2D en malla 2x4 (8 nodos = 3 qubits) con obstáculo asimétrico y cálculo de Cp de Bernoulli.",
+    "nx": 4,
+    "ny": 2,
+    "n_nodos": 8,
+    "dx": 0.25,
+    "U_inf": 1.0,
+    "A_8": [
+      [
+        4.0,
+        -1.0,
+        0.0,
+        0.0,
+        -1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        -1.0,
+        6.0,
+        -1.0,
+        0.0,
+        0.0,
+        -1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        -1.0,
+        4.0,
+        -1.0,
+        0.0,
+        0.0,
+        -1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        -1.0,
+        4.0,
+        0.0,
+        0.0,
+        0.0,
+        -1.0
+      ],
+      [
+        -1.0,
+        0.0,
+        0.0,
+        0.0,
+        4.0,
+        -1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        -1.0,
+        0.0,
+        0.0,
+        -1.0,
+        4.0,
+        -1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        -1.0,
+        0.0,
+        0.0,
+        -1.0,
+        4.5,
+        -1.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        -1.0,
+        0.0,
+        0.0,
+        -1.0,
+        4.0
+      ]
+    ],
+    "b_8": [
+      1.0,
+      0.2,
+      0.5,
+      0.8,
+      1.0,
+      0.6,
+      0.4,
+      0.9
+    ],
+    "phi_exact": [
+      0.4233111764,
+      0.2344240051,
+      0.3712612288,
+      0.3959791141,
+      0.4588207004,
+      0.4119716254,
+      0.3546417959,
+      0.4126552275
+    ],
+    "vel_magnitudes": [
+      0.2827211808,
+      1.1432442946,
+      1.3247792034,
+      1.1008942493,
+      0.8249239926,
+      1.0635167502,
+      1.0035714058,
+      1.2338581234
+    ],
+    "cp_exact": [
+      0.9200687339,
+      -0.3070075172,
+      -0.7550399376,
+      -0.2119681482,
+      0.3195004065,
+      -0.131067878,
+      -0.0071555666,
+      -0.5224058687
+    ]
+  },
+  "aerodinamica_adveccion_1d": {
+    "descripcion": "Ecuación de advección-difusión 1D no hermitiana (capa límite c u_x - nu u_xx = f) en 4 nodos con esquema upwind/central.",
+    "n_nodos": 4,
+    "c": 1.0,
+    "nu": 0.25,
+    "dx": 0.2,
+    "A_4x4": [
+      [
+        17.5,
+        -6.25,
+        0.0,
+        0.0
+      ],
+      [
+        -11.25,
+        17.5,
+        -6.25,
+        0.0
+      ],
+      [
+        0.0,
+        -11.25,
+        17.5,
+        -6.25
+      ],
+      [
+        0.0,
+        0.0,
+        -11.25,
+        17.5
+      ]
+    ],
+    "b": [
+      1.0,
+      0.5,
+      0.2,
+      0.1
+    ],
+    "u_exact": [
+      0.1112366783,
+      0.1514626994,
+      0.1438695372,
+      0.0982018454
+    ]
+  },
+  "solucion_optima": {
+    "calor_1d_estacionario": [
+      0.6,
+      0.8,
+      0.8,
+      0.6
+    ],
+    "calor_1d_periodico_t": [
+      0.0,
+      0.2865047969,
+      -0.0,
+      -0.2865047969
+    ],
+    "aerodinamica_potencial_phi": [
+      0.4233111764,
+      0.2344240051,
+      0.3712612288,
+      0.3959791141,
+      0.4588207004,
+      0.4119716254,
+      0.3546417959,
+      0.4126552275
+    ],
+    "aerodinamica_adveccion_u": [
+      0.1112366783,
+      0.1514626994,
+      0.1438695372,
+      0.0982018454
+    ]
+  }
+}

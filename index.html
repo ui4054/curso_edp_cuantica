@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>EDPs con Computación Cuántica — Curso Aplicado (Qiskit 2.6.3)</title>
+  <meta name="description"
+    content="Portal educativo interactivo para resolver Ecuaciones Diferenciales Parciales de Transferencia de Calor y Aerodinámica con QFT, HHL, VQLS y Dilatación Hermitiana en Qiskit 2.6.3.">
+
+  <!-- Fuentes Externas (Google Fonts) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap"
+    rel="stylesheet">
+
+  <!-- Iconografía FontAwesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- Hoja de Estilos Modular Externa -->
+  <link rel="stylesheet" href="css/styles.css">
+
+  <!-- Base de datos embebida de cuadernos para funcionamiento 100% offline (file://) -->
+  <script src="js/notebooks_data.js"></script>
+  <script src="js/main.js" defer></script>
+</head>
+
+<body>
+
+  <!-- ==================================================================== -->
+  <!-- 1. ENCABEZADO Y NAVEGACIÓN PRINCIPAL                                 -->
+  <!-- ==================================================================== -->
+  <header>
+    <div class="container nav-wrapper">
+      <a href="#" class="logo" aria-label="Inicio EDP Cuántica">
+        <div class="logo-icon">
+          <i class="fa-solid fa-atom"></i>
+        </div>
+        <div class="logo-text">EDP <span>Cuántica</span></div>
+      </a>
+
+      <nav>
+        <ul class="nav-links">
+          <li><a href="#presentaciones"><i class="fa-solid fa-display"></i> Presentación 2D</a></li>
+          <li><a href="#notebooks"><i class="fa-solid fa-book-open"></i> Notebooks</a></li>
+          <li><a href="#instalacion"><i class="fa-solid fa-terminal"></i> Instalación Local</a></li>
+          <li>
+            <a href="presentation/edp_cuantica_reveal.html" target="_blank" class="btn-cv-nav"
+              title="Abrir Presentación Interactiva 2D">
+              <i class="fa-solid fa-play"></i> Abrir Slides
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================================================================== -->
+  <!-- 2. CONTENIDO PRINCIPAL                                               -->
+  <!-- ==================================================================== -->
+  <main class="container">
+
+    <!-- SECCIÓN HERO DE BIENVENIDA -->
+    <section class="hero">
+      <div class="hero-badge">
+        <i class="fa-solid fa-graduation-cap"></i> Ecuaciones Diferenciales Parciales &amp; Computación Cuántica
+      </div>
+      <h1 class="hero-title">
+        EDPs de Calor y Aerodinámica con<br>
+        <span class="gradient-text">Computación Cuántica en Qiskit 2.6.3</span>
+      </h1>
+      <p class="hero-subtitle">
+        Recorre paso a paso desde la discretización en diferencias finitas y la descomposición en operadores de Pauli
+        hasta la diagonalización con QFT, el algoritmo HHL, el solver variacional VQLS (Bernoulli), la dilatación
+        Hermitiana en advección y el benchmark bajo ruido cuántico.
+      </p>
+
+      <!-- Resumen de Métricas del Curso -->
+      <div class="stats-bar">
+        <div class="stat-item">
+          <div class="stat-icon" style="color: var(--accent-purple); background: rgba(124, 58, 237, 0.1);">
+            <i class="fa-solid fa-file-code"></i>
+          </div>
+          <div>
+            <div class="stat-val">6 Notebooks</div>
+            <div class="stat-lbl">Teoría, NumPy &amp; Qiskit</div>
+          </div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-icon">
+            <i class="fa-solid fa-chalkboard-user"></i>
+          </div>
+          <div>
+            <div class="stat-val">1 Presentación 2D</div>
+            <div class="stat-lbl">6 Módulos Reveal.js + KaTeX</div>
+          </div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-icon" style="color: var(--accent-green); background: rgba(5, 150, 105, 0.1);">
+            <i class="fa-solid fa-microchip"></i>
+          </div>
+          <div>
+            <div class="stat-val">Qiskit 2.6.3</div>
+            <div class="stat-lbl">AerSimulator 0.18.4 (100% Local)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN DE BÚSQUEDA Y FILTRADO DINÁMICO -->
+    <section class="filter-section" aria-label="Buscador y filtros">
+      <div class="search-box">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="searchInput" class="search-input"
+          placeholder="Buscar por tema (ej. Calor, Aerodinámica, QFT, HHL, VQLS, Ruido, Bernoulli)...">
+      </div>
+      <div class="filter-tags">
+        <button class="tag-btn active" data-tags="todos" data-filter="todos">Todos</button>
+        <button class="tag-btn" data-tags="calor" data-filter="calor">Calor</button>
+        <button class="tag-btn" data-tags="aerodinamica" data-filter="aerodinamica">Aerodinámica</button>
+        <button class="tag-btn" data-tags="qft" data-filter="qft">QFT</button>
+        <button class="tag-btn" data-tags="hhl" data-filter="hhl">HHL</button>
+        <button class="tag-btn" data-tags="vqls" data-filter="vqls">VQLS</button>
+        <button class="tag-btn" data-tags="ruido" data-filter="ruido">Ruido</button>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 1: PRESENTACIÓN INTERACTIVA 2D -->
+    <section id="presentaciones">
+      <div class="section-header">
+        <h2 class="section-title">
+          <i class="fa-solid fa-display"></i> Presentación Interactiva 2D
+        </h2>
+        <span class="section-hint">Navegación horizontal (módulos) y vertical (paso a paso)</span>
+      </div>
+
+      <div class="grid-presentations" id="presentationsGrid">
+        <article class="card-pres" data-tags="calor aerodinamica qft hhl vqls ruido qiskit">
+          <div>
+            <div class="card-header">
+              <span class="mod-badge">Presentación Maestra · 6 Módulos (2D)</span>
+              <i class="fa-solid fa-layer-group" style="color: var(--accent-blue); font-size: 1.25rem;"></i>
+            </div>
+            <h3 class="card-title">EDPs de Calor y Aerodinámica con Computación Cuántica</h3>
+            <p class="card-desc">
+              Presentación interactiva 2D en Reveal.js con ecuaciones renderizadas en KaTeX: mapeo de EDPs a
+              operadores de Pauli, diagonalización con QFT, HHL desde cero, VQLS en flujo potencial 2D y Bernoulli,
+              dilatación Hermitiana para advección no Hermitiana y benchmark con ruido en AerSimulator.
+            </p>
+            <div class="tags-list">
+              <span class="badge-tag">01 EDP a Pauli</span>
+              <span class="badge-tag">02 Calor QFT</span>
+              <span class="badge-tag">03 HHL</span>
+              <span class="badge-tag">04 VQLS + Bernoulli</span>
+              <span class="badge-tag">05 Advección + Dilatación</span>
+              <span class="badge-tag">06 Micro-caso &amp; Ruido</span>
+            </div>
+          </div>
+          <div class="card-actions">
+            <a href="presentation/edp_cuantica_reveal.html" target="_blank" class="btn-primary">
+              <i class="fa-solid fa-play"></i> Abrir Presentación 2D (Reveal.js)
+            </a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 2: CUADERNOS JUPYTER -->
+    <section id="notebooks">
+      <div class="section-header">
+        <h2 class="section-title">
+          <i class="fa-solid fa-book-open"></i> Cuadernos Jupyter (Notebooks)
+        </h2>
+        <span class="section-hint">Vista previa offline, copia directa y descarga <code>.ipynb</code></span>
+      </div>
+
+      <div class="grid-notebooks" id="notebooksGrid">
+
+        <!-- Notebook 01 -->
+        <article class="card-nb" data-tags="calor pauli operadores qiskit">
+          <div>
+            <div class="nb-header">
+              <span class="nb-num">01 / NOTEBOOK</span>
+              <span class="nb-time"><i class="fa-regular fa-clock"></i> 20-25 min</span>
+            </div>
+            <h3 class="nb-name">De EDPs a Operadores Cuánticos</h3>
+            <p class="nb-desc">
+              Discretización de la ecuación del calor 1D (4×4, 2 qubits), contraejemplo de no-unitariedad de
+              <em>L</em>, descomposición en base de Pauli (<code>SparsePauliOp</code>) y evolución unitaria <em>e<sup>iLt</sup></em> en Qiskit 2.6.3.
+            </p>
+            <div class="tags-list">
+              <span class="badge-tag">Calor 1D</span>
+              <span class="badge-tag">SparsePauliOp</span>
+              <span class="badge-tag">UnitaryGate</span>
+            </div>
+          </div>
+          <div class="nb-action-box">
+            <button class="btn-view-code"
+              onclick="openNotebookModal('notebooks/01_edp_a_operadores_cuanticos.ipynb', '01_edp_a_operadores_cuanticos.ipynb')">
+              <i class="fa-solid fa-eye"></i> Ver / Copiar Código en Pantalla
+            </button>
+            <a href="notebooks/01_edp_a_operadores_cuanticos.ipynb" download class="btn-dl"
+              title="Descargar cuaderno 01">
+              <i class="fa-solid fa-download"></i> Descargar 01_edp_a_operadores_cuanticos.ipynb
+            </a>
+          </div>
+        </article>
+
+        <!-- Notebook 02 -->
+        <article class="card-nb" data-tags="calor qft diagonalizacion qiskit">
+          <div>
+            <div class="nb-header">
+              <span class="nb-num">02 / NOTEBOOK</span>
+              <span class="nb-time"><i class="fa-regular fa-clock"></i> 20-25 min</span>
+            </div>
+            <h3 class="nb-name">Diagonalización con QFT: Calor 1D Periódico</h3>
+            <p class="nb-desc">
+              Matrices circulantes para 2 y 3 qubits, solución espectral clásica frente al circuito cuántico
+              <code>QFT† · D(t) · QFT</code> con <code>QFTGate</code> y error de estado menor a 10<sup>−6</sup>.
+            </p>
+            <div class="tags-list">
+              <span class="badge-tag">Calor Periódico</span>
+              <span class="badge-tag">QFTGate</span>
+              <span class="badge-tag">Espectral</span>
+            </div>
+          </div>
+          <div class="nb-action-box">
+            <button class="btn-view-code"
+              onclick="openNotebookModal('notebooks/02_diagonalizacion_qft_calor_1d.ipynb', '02_diagonalizacion_qft_calor_1d.ipynb')">
+              <i class="fa-solid fa-eye"></i> Ver / Copiar Código en Pantalla
+            </button>
+            <a href="notebooks/02_diagonalizacion_qft_calor_1d.ipynb" download class="btn-dl"
+              title="Descargar cuaderno 02">
+              <i class="fa-solid fa-download"></i> Descargar 02_diagonalizacion_qft_calor_1d.ipynb
+            </a>
+          </div>
+        </article>
+
+        <!-- Notebook 03 -->
+        <article class="card-nb" data-tags="calor hhl poisson qiskit">
+          <div>
+            <div class="nb-header">
+              <span class="nb-num">03 / NOTEBOOK</span>
+              <span class="nb-time"><i class="fa-regular fa-clock"></i> 25-30 min</span>
+            </div>
+            <h3 class="nb-name">HHL para Calor Estacionario (Qiskit 2.6.3)</h3>
+            <p class="nb-desc">
+              Ecuación de Poisson 1D (<em>A</em><strong>u</strong> = <strong>b</strong>, 4×4). Implementación de HHL desde cero con
+              QPE, rotaciones controladas de ancilla, QPE<sup>†</sup> y postselección en <code>SamplerV2</code>.
+            </p>
+            <div class="tags-list">
+              <span class="badge-tag">Calor Estacionario</span>
+              <span class="badge-tag">HHL</span>
+              <span class="badge-tag">SamplerV2</span>
+            </div>
+          </div>
+          <div class="nb-action-box">
+            <button class="btn-view-code"
+              onclick="openNotebookModal('notebooks/03_hhl_calor_estacionario_qiskit2.ipynb', '03_hhl_calor_estacionario_qiskit2.ipynb')">
+              <i class="fa-solid fa-eye"></i> Ver / Copiar Código en Pantalla
+            </button>
+            <a href="notebooks/03_hhl_calor_estacionario_qiskit2.ipynb" download class="btn-dl"
+              title="Descargar cuaderno 03">
+              <i class="fa-solid fa-download"></i> Descargar 03_hhl_calor_estacionario_qiskit2.ipynb
+            </a>
+          </div>
+        </article>
+
+        <!-- Notebook 04 -->
+        <article class="card-nb" data-tags="aerodinamica vqls bernoulli flujo potencial qiskit">
+          <div>
+            <div class="nb-header">
+              <span class="nb-num">04 / NOTEBOOK</span>
+              <span class="nb-time"><i class="fa-regular fa-clock"></i> 25-30 min</span>
+            </div>
+            <h3 class="nb-name">VQLS en Aerodinámica: Flujo Potencial 2D</h3>
+            <p class="nb-desc">
+              Potencial de velocidades en malla 2×4 (3 qubits) resuelto con VQLS usando
+              <code>EstimatorV2</code> / <code>SparsePauliOp</code> y cálculo del coeficiente de presión de Bernoulli <em>C<sub>p</sub></em>.
+            </p>
+            <div class="tags-list">
+              <span class="badge-tag">Aerodinámica</span>
+              <span class="badge-tag">VQLS</span>
+              <span class="badge-tag">Bernoulli C<sub>p</sub></span>
+            </div>
+          </div>
+          <div class="nb-action-box">
+            <button class="btn-view-code"
+              onclick="openNotebookModal('notebooks/04_vqls_aerodinamica_flujo_potencial.ipynb', '04_vqls_aerodinamica_flujo_potencial.ipynb')">
+              <i class="fa-solid fa-eye"></i> Ver / Copiar Código en Pantalla
+            </button>
+            <a href="notebooks/04_vqls_aerodinamica_flujo_potencial.ipynb" download class="btn-dl"
+              title="Descargar cuaderno 04">
+              <i class="fa-solid fa-download"></i> Descargar 04_vqls_aerodinamica_flujo_potencial.ipynb
+            </a>
+          </div>
+        </article>
+
+        <!-- Notebook 05 -->
+        <article class="card-nb" data-tags="aerodinamica vqls adveccion no hermitiana dilatacion qiskit">
+          <div>
+            <div class="nb-header">
+              <span class="nb-num">05 / NOTEBOOK</span>
+              <span class="nb-time"><i class="fa-regular fa-clock"></i> 25-30 min</span>
+            </div>
+            <h3 class="nb-name">Advección No Hermitiana y Dilatación</h3>
+            <p class="nb-desc">
+              Capa límite 1D (<em>c u<sub>x</sub> − ν u<sub>xx</sub> = f</em>): contraejemplo de no-unitariedad de <em>e<sup>iAt</sup></em>, solución por
+              dilatación Hermitiana <em>Ã</em> (3 qubits) y ecuaciones normales con VQLS (<em>A<sup>†</sup>A<strong>u</strong> = A<sup>†</sup><strong>b</strong></em>).
+            </p>
+            <div class="tags-list">
+              <span class="badge-tag">Aerodinámica</span>
+              <span class="badge-tag">Dilatación Hermitiana</span>
+              <span class="badge-tag">VQLS</span>
+            </div>
+          </div>
+          <div class="nb-action-box">
+            <button class="btn-view-code"
+              onclick="openNotebookModal('notebooks/05_adveccion_no_hermitiana_aerodinamica.ipynb', '05_adveccion_no_hermitiana_aerodinamica.ipynb')">
+              <i class="fa-solid fa-eye"></i> Ver / Copiar Código en Pantalla
+            </button>
+            <a href="notebooks/05_adveccion_no_hermitiana_aerodinamica.ipynb" download class="btn-dl"
+              title="Descargar cuaderno 05">
+              <i class="fa-solid fa-download"></i> Descargar 05_adveccion_no_hermitiana_aerodinamica.ipynb
+            </a>
+          </div>
+        </article>
+
+        <!-- Notebook 06 -->
+        <article class="card-nb" data-tags="calor aerodinamica qft hhl vqls ruido benchmark microcaso qiskit">
+          <div>
+            <div class="nb-header">
+              <span class="nb-num">06 / NOTEBOOK</span>
+              <span class="nb-time"><i class="fa-regular fa-clock"></i> 25-30 min</span>
+            </div>
+            <h3 class="nb-name">Micro-caso 2×2 a Mano y Benchmark con Ruido</h3>
+            <p class="nb-desc">
+              Verificación analítica de un sistema $2\times 2$ de 1 qubit y comparativa integral Clásico vs QFT vs HHL
+              vs VQLS en profundidad transpilada, compuertas 2Q y fidelidad bajo <code>NoiseModel</code> en <code>AerSimulator</code>.
+            </p>
+            <div class="tags-list">
+              <span class="badge-tag">Micro-caso 2×2</span>
+              <span class="badge-tag">Ruido AerSimulator</span>
+              <span class="badge-tag">Benchmark</span>
+            </div>
+          </div>
+          <div class="nb-action-box">
+            <button class="btn-view-code"
+              onclick="openNotebookModal('notebooks/06_microcaso_a_mano_y_benchmark_ruido.ipynb', '06_microcaso_a_mano_y_benchmark_ruido.ipynb')">
+              <i class="fa-solid fa-eye"></i> Ver / Copiar Código en Pantalla
+            </button>
+            <a href="notebooks/06_microcaso_a_mano_y_benchmark_ruido.ipynb" download class="btn-dl"
+              title="Descargar cuaderno 06">
+              <i class="fa-solid fa-download"></i> Descargar 06_microcaso_a_mano_y_benchmark_ruido.ipynb
+            </a>
+          </div>
+        </article>
+
+      </div>
+
+      <div id="emptyNotebooksMsg" class="empty-state">
+        <i class="fa-solid fa-filter-circle-xmark" style="font-size: 1.6rem; color: var(--accent-blue); margin-bottom: 0.5rem;"></i>
+        <p>No se encontraron cuadernos que coincidan con tu búsqueda o etiqueta actual.</p>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 3: INSTALACIÓN Y EJECUCIÓN LOCAL -->
+    <section id="instalacion">
+      <div class="section-header">
+        <h2 class="section-title">
+          <i class="fa-solid fa-terminal"></i> Instalación y Ejecución Local
+        </h2>
+        <span class="section-hint">Entorno verificado con Qiskit 2.6.3 y AerSimulator 0.18.4</span>
+      </div>
+
+      <div class="setup-card">
+        <div class="term-header">
+          <span class="term-dot dot-red"></span>
+          <span class="term-dot dot-yellow"></span>
+          <span class="term-dot dot-green"></span>
+          <span class="term-title">powershell / bash — Configuración local reproducible</span>
+        </div>
+
+        <!-- Paso 1 -->
+        <div class="cmd-block">
+          <div>
+            <span class="cmd-comment"># 1. Crear y activar entorno virtual de Python</span><br>
+            <span class="cmd-text">python -m venv .venv</span><br>
+            <span class="cmd-text">.\.venv\Scripts\Activate.ps1</span>
+          </div>
+          <button class="btn-copy"
+            onclick="copyText('python -m venv .venv; .\\.venv\\Scripts\\Activate.ps1', this)">
+            <i class="fa-regular fa-copy"></i> Copiar
+          </button>
+        </div>
+
+        <!-- Paso 2 -->
+        <div class="cmd-block">
+          <div>
+            <span class="cmd-comment"># 2. Instalar dependencias exactas del curso (Qiskit 2.6.3 + Aer 0.18.4)</span><br>
+            <span class="cmd-text">pip install qiskit==2.6.3 qiskit-aer==0.18.4 numpy scipy matplotlib jupyterlab</span>
+          </div>
+          <button class="btn-copy"
+            onclick="copyText('pip install qiskit==2.6.3 qiskit-aer==0.18.4 numpy scipy matplotlib jupyterlab', this)">
+            <i class="fa-regular fa-copy"></i> Copiar
+          </button>
+        </div>
+
+        <!-- Paso 3 -->
+        <div class="cmd-block">
+          <div>
+            <span class="cmd-comment"># 3. Verificar versiones y lanzar Jupyter Lab en notebooks/</span><br>
+            <span class="cmd-text">python -c "import qiskit, qiskit_aer; print(qiskit.__version__, qiskit_aer.__version__)"</span><br>
+            <span class="cmd-text">jupyter lab notebooks/</span>
+          </div>
+          <button class="btn-copy" onclick="copyText('jupyter lab notebooks/', this)">
+            <i class="fa-regular fa-copy"></i> Copiar
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================================================================== -->
+  <!-- 3. MODAL INTERACTIVO DE VISTA PREVIA Y COPIA DE CÓDIGO               -->
+  <!-- ==================================================================== -->
+  <div id="codeModal" class="modal-overlay" aria-hidden="true" role="dialog" aria-labelledby="modalTitle">
+    <div class="modal-window">
+      <div class="modal-header">
+        <h3 id="modalTitle" class="modal-title">
+          Vista previa
+        </h3>
+        <button id="closeModalBtn" class="btn-close-modal" aria-label="Cerrar modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <pre id="modalCodeView" class="code-container">Cargando contenido...</pre>
+      </div>
+      <div class="modal-footer">
+        <div class="modal-btn-group">
+          <button id="copyPythonBtn" class="btn-copy"
+            style="padding: 10px 18px; font-size: 0.9rem; background: var(--accent-blue); color: #fff; border: none;">
+            <i class="fa-regular fa-copy"></i> Copiar Código Python
+          </button>
+        </div>
+        <a id="modalDownloadBtn" href="#" download class="btn-dl" style="width: auto; padding: 10px 18px;">
+          <i class="fa-solid fa-download"></i> Descargar .ipynb
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================================================================== -->
+  <!-- 4. PIE DE PÁGINA (FOOTER)                                           -->
+  <!-- ==================================================================== -->
+  <footer>
+    <div class="container">
+      <p>⚛️ <strong>EDPs con Computación Cuántica</strong> — Transferencia de Calor, Aerodinámica, QFT, HHL &amp; VQLS en Qiskit 2.6.3.</p>
+      <p style="margin-top: 8px; font-size: 0.85rem; color: var(--text-subtle);">
+        <a href="presentation/edp_cuantica_reveal.html" target="_blank">Presentación 2D</a> |
+        <a href="#notebooks">6 Notebooks Ejecutables</a> |
+        <a href="#instalacion">Guía Local (<code>qiskit==2.6.3</code>)</a>
+      </p>
+    </div>
+  </footer>
+
+</body>
+
+</html>
